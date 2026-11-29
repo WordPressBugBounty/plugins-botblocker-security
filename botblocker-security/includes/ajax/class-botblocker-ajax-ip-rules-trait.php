@@ -45,7 +45,7 @@ trait BotBlockerAjaxIpRulesTrait {
 		$table = $wpdb->{static::getTableName()};
 
 		$start  = isset( $_POST['start'] ) ? absint( wp_unslash( $_POST['start'] ) ) : 0;
-		$length = isset( $_POST['length'] ) ? absint( wp_unslash( $_POST['length'] ) ) : 10;
+		$length = isset( $_POST['length'] ) ? min( absint( wp_unslash( $_POST['length'] ) ), 500 ) : 10;
 		$draw   = isset( $_POST['draw'] ) ? absint( wp_unslash( $_POST['draw'] ) ) : 0;
 		$search = isset( $_POST['search']['value'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['search']['value'] ) ) ) : '';
 
@@ -462,10 +462,7 @@ trait BotBlockerAjaxIpRulesTrait {
 			wp_send_json_error( __( 'Rule already exists.', 'botblocker-security' ) );
 		}
 
-		$expires = strtotime( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) );
-		if ( $expires === false ) {
-			$expires = 0;
-		}
+		$expires = BotBlockerCompatibility::parseSiteExpiry( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) );
 
 		$data = array(
 			'priority' => intval( wp_unslash( $_POST['priority'] ) ),
@@ -663,10 +660,7 @@ trait BotBlockerAjaxIpRulesTrait {
 			wp_send_json_error( __( 'Rule already exists.', 'botblocker-security' ) );
 		}
 
-		$expires = strtotime( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) );
-		if ( $expires === false ) {
-			$expires = 0;
-		}
+		$expires = BotBlockerCompatibility::parseSiteExpiry( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) );
 
 		$data = array(
 			'priority' => intval( wp_unslash( $_POST['priority'] ) ),
@@ -803,6 +797,17 @@ trait BotBlockerAjaxIpRulesTrait {
 		$rules = $wpdb->get_results( "SELECT * FROM `{$table}`", ARRAY_A );
 	    // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
+		if ( 'IPv6' === static::getIpVersionLabel() ) {
+			foreach ( $rules as &$row ) {
+				foreach ( array( 'ip1', 'ip2' ) as $field ) {
+					if ( isset( $row[ $field ] ) && is_string( $row[ $field ] ) && strlen( $row[ $field ] ) === 16 ) {
+						$row[ $field ] = bin2hex( $row[ $field ] );
+					}
+				}
+			}
+			unset( $row );
+		}
+
 		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log, WordPress.PHP.DevelopmentFunctions.error_log_var_export -- guarded by BBCS_DEBUG
 			error_log( '[BBCS DEBUG] [AJAX] ' . $ip_label . '_export rules count=' . count( $rules ) );
@@ -926,7 +931,11 @@ trait BotBlockerAjaxIpRulesTrait {
 				$disable  = intval( $rule['disable'] ?? 0 );
 				$rule_val = sanitize_text_field( $rule['rule'] ?? '' );
 				$comment  = sanitize_textarea_field( $rule['comment'] ?? '' );
-				$readonly = intval( $rule['readonly'] ?? 0 );
+
+				if ( ! in_array( $rule_val, array( BBCS_RULE_ALLOW, BBCS_RULE_BLOCK, BBCS_RULE_GRAY, BBCS_RULE_DARK ), true ) ) {
+					++$skipped;
+					continue;
+				}
 				// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
 	        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$existing = $wpdb->get_var(
@@ -952,7 +961,7 @@ trait BotBlockerAjaxIpRulesTrait {
 						'disable'  => $disable,
 						'rule'     => $rule_val,
 						'comment'  => $comment,
-						'readonly' => $readonly,
+						'readonly' => 0,
 					);
 					// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
 	                // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -1176,6 +1185,7 @@ trait BotBlockerAjaxIpRulesTrait {
 		}
 
 		if ( $rule ) {
+			$rule['expires_local'] = BotBlockerCompatibility::wpDate( 'Y-m-d\TH:i', (int) $rule['expires'] );
 			wp_send_json_success( $rule );
 		} else {
 			wp_send_json_error( __( 'Rule not found.', 'botblocker-security' ) );

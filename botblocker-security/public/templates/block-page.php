@@ -5,12 +5,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $BBCS = BotBlocker::getInstance();
 require_once __DIR__ . '/../class-botblocker-captcha-renderer.php';
+if ( ! class_exists( 'BotBlockerDirection' ) ) {
+	require_once __DIR__ . '/../../includes/class-botblocker-direction.php';
+}
+$bbcs_direction = BotBlockerDirection::barrier( (int) $BBCS->settings->secure_mode );
 ?><!DOCTYPE html>
-<html dir="<?php echo esc_attr( BotBlockerCaptchaRenderer::t( 'ltr' ) ); ?>" lang="<?php echo esc_html( $BBCS->lang ); ?>">
+<html dir="<?php echo esc_attr( $bbcs_direction['dir'] ); ?>" lang="<?php echo esc_attr( $bbcs_direction['lang'] ); ?>">
 
 <head>
 	<meta charset="utf-8" />
 	<meta name="generator" content="<?php echo esc_attr( sprintf( BotBlockerCaptchaRenderer::t( 'BotBlocker v. %s' ), $BBCS->version ) ); ?>" />
+	<?php if ( class_exists( 'BotBlockerSelfTest' ) && BotBlockerSelfTest::isActive() ) : ?>
+	<meta name="bbcs-selftest-page" content="block" />
+	<?php endif; ?>
 	<meta name="author" content="<?php echo esc_attr( BotBlockerCaptchaRenderer::t( 'BotBlocker project by GLOBUS.studio' ) ); ?>" />
 	<meta name="referrer" content="no-referrer" />
 	<meta name="robots" content="noindex" />
@@ -44,14 +51,14 @@ require_once __DIR__ . '/../class-botblocker-captcha-renderer.php';
 	<br>
 
 	<div class="container">
-		<p class="info">
+		<div id="bbcs-block-status" class="info">
 		<?php echo esc_html( $data['block_data'] ); ?>
-		</p>
+		</div>
 	</div>
 
 	<div class="user-data">
-		<span class=""><?php echo esc_html( BotBlockerCaptchaRenderer::t( 'Connection info:' ) ); ?> <?php echo esc_html( $data['extra_data'] ); ?></span>
-		<span class="con-center"><?php echo esc_html( BotBlockerCaptchaRenderer::t( 'Connection ID:' ) ); ?> <?php echo esc_html( $BBCS->uid . ' ~ ' . $BBCS->cid ); ?></span>
+		<span class=""><?php echo esc_html( BotBlockerCaptchaRenderer::t( 'Connection info:' ) ); ?> <span class="bbcs-ltr"><?php echo esc_html( $data['extra_data'] ); ?></span></span>
+		<span class="con-center"><?php echo esc_html( BotBlockerCaptchaRenderer::t( 'Connection ID:' ) ); ?> <span class="bbcs-ltr"><?php echo esc_html( $BBCS->uid . ' ~ ' . $BBCS->cid ); ?></span></span>
 	</div>
 	</div>
 

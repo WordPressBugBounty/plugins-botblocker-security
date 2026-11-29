@@ -247,7 +247,7 @@
     }
 
     // ── Event handlers ─────────────────────────────────────────
-    $(document).ready(function () {
+    $(function () {
         $("#bbcs-reinstall-database").on("click", function () {
             showConfirmClearModalReinstallDB(function () {
                 $.ajax({
@@ -273,7 +273,7 @@
         });
     });
 
-    $(document).ready(function () {
+    $(function () {
         $("#bbcs-backup-data-settings").on("click", function () {
             showConfirmClearModalBackup(function () {
                 $.ajax({
@@ -303,7 +303,7 @@
         });
     });
 
-    $(document).ready(function () {
+    $(function () {
         $("#bbcs-import-data-settings").on("click", function () {
             var fileInput = $("<input>", {
                 type: "file",

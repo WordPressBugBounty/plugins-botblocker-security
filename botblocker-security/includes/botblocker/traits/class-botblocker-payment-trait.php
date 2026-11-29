@@ -74,10 +74,15 @@ trait BotBlockerPaymentTrait {
 		$strict = isset( $this->settings->payment_strict_method )
 			? (int) $this->settings->payment_strict_method : 0;
 
+		$endpoint_only = isset( $this->settings->payment_endpoint_only )
+			? (int) $this->settings->payment_endpoint_only === 1
+			: false;
+
 		$this->payment_bypass_generic = false;
 		$post_required                = $strict === 1;
+		$endpoint_path                = $endpoint_only ? $this->match_payment_endpoint_path( $uri ) : null;
 
-		$matched = $this->match_payment_path( $uri );
+		$matched = $endpoint_only ? $endpoint_path : $this->match_payment_path( $uri );
 		if ( $matched !== null && ( ! $post_required || $method === 'POST' ) ) {
 			$this->payment_bypass_reason = 'Payment bypass: path ' . $matched;
 			return true;
@@ -85,25 +90,88 @@ trait BotBlockerPaymentTrait {
 
 		$matched = $this->match_payment_query_key( $uri );
 		if ( $matched !== null && ( ! $post_required || $method === 'POST' ) ) {
-			$this->payment_bypass_reason  = 'Payment bypass: query ' . $matched;
-			$this->payment_bypass_generic = in_array( strtolower( $matched ), BotBlockerPaymentData::getGenericQueryKeys(), true );
-			return true;
+			if ( $endpoint_only ) {
+				$home_key = $this->is_payment_home_query_key( $matched ) && $this->is_payment_home_path( $uri );
+				if ( $endpoint_path === null && ! $home_key ) {
+					$matched = null;
+				}
+			}
+			if ( $matched !== null ) {
+				$this->payment_bypass_reason  = 'Payment bypass: query ' . $matched;
+				$this->payment_bypass_generic = in_array( strtolower( $matched ), BotBlockerPaymentData::getGenericQueryKeys(), true );
+				return true;
+			}
 		}
 
-		$matched = $this->match_payment_action( $uri );
-		if ( $matched !== null && ( ! $post_required || $method === 'POST' ) ) {
+		$matched = $this->match_payment_action( $uri, $endpoint_only );
+		if ( $matched !== null && ( ! $post_required || $method === 'POST' ) && ( ! $endpoint_only || $method === 'POST' ) ) {
 			$this->payment_bypass_reason  = 'Payment bypass: action ' . $matched;
-			$this->payment_bypass_generic = $this->is_generic_payment_action( $uri );
+			$this->payment_bypass_generic = $endpoint_only || $this->is_generic_payment_action( $uri );
 			return true;
 		}
 
 		$matched = $this->match_payment_signature_header();
-		if ( $matched !== null && $method === 'POST' ) {
+		if ( $matched !== null && $method === 'POST' && ( ! $endpoint_only || $endpoint_path !== null ) ) {
 			$this->payment_bypass_reason = 'Payment bypass: header ' . $matched;
 			return true;
 		}
 
 		return false;
+	}
+
+	private function match_payment_endpoint_path( string $uri ): ?string {
+		if ( $uri === '' ) {
+			return null;
+		}
+
+		$path = function_exists( 'wp_parse_url' )
+			? wp_parse_url( $uri, PHP_URL_PATH )
+			: parse_url( $uri, PHP_URL_PATH );  // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+
+		if ( ! is_string( $path ) || $path === '' ) {
+			$path = explode( '?', $uri, 2 )[0];
+		}
+
+		if ( strpos( $path, '/wc-ajax/' ) !== false || strpos( $path, '/wp-json/wc/store/' ) !== false ) {
+			return null;
+		}
+
+		$paths = apply_filters( 'bbcs_payment_endpoint_paths', BotBlockerPaymentData::getPaths() );
+		if ( ! is_array( $paths ) ) {
+			return null;
+		}
+
+		foreach ( $paths as $needle ) {
+			if ( ! is_string( $needle ) || $needle === '' || $needle[0] !== '/' ) {
+				continue;
+			}
+			if ( stripos( $path, $needle ) !== false ) {
+				return $needle;
+			}
+		}
+
+		return null;
+	}
+
+	private function is_payment_home_path( string $uri ): bool {
+		$path = function_exists( 'wp_parse_url' )
+			? wp_parse_url( $uri, PHP_URL_PATH )
+			: parse_url( $uri, PHP_URL_PATH );  // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+
+		if ( ! is_string( $path ) || $path === '' ) {
+			$path = '/';
+		}
+
+		$home = function_exists( 'home_url' ) ? (string) wp_parse_url( home_url(), PHP_URL_PATH ) : '';
+		$home = $home !== '' ? $home : '/';
+
+		return rtrim( $path, '/' ) === rtrim( $home, '/' );
+	}
+
+	private function is_payment_home_query_key( string $key ): bool {
+		$keys = array( 'wc-api', 'edd-listener', 'edd_listener', 'give-listener', 'give_listener', 'givewp-listener', 'givewp_listener', 'mepr-listener', 'mepr_listener', 'rcp-listener', 'rcp_listener', 'pmpro-listener', 'pmpro_listener', 'wcb_listener', 'wcs-listener', 'surecart-webhook', 'surecart_webhook', 'ecwid_callback', 'cardpay_listener' );
+		$keys = apply_filters( 'bbcs_payment_home_query_keys', $keys );
+		return is_array( $keys ) && in_array( strtolower( $key ), $keys, true );
 	}
 
 	private function matches_generic_substring( string $action, array $needles ): bool {
@@ -189,7 +257,7 @@ trait BotBlockerPaymentTrait {
 		return null;
 	}
 
-	public function match_payment_action( string $uri ): ?string {
+	public function match_payment_action( string $uri, bool $exact_only = false ): ?string {
 		if ( stripos( $uri, 'admin-ajax.php' ) === false
 			&& stripos( $uri, 'admin-post.php' ) === false ) {
 			return null;
@@ -204,6 +272,10 @@ trait BotBlockerPaymentTrait {
 			if ( strtolower( $known ) === $action ) {
 				return $known;
 			}
+		}
+
+		if ( $exact_only ) {
+			return null;
 		}
 
 		foreach ( BotBlockerPaymentData::getActionSubstrings() as $needle ) {

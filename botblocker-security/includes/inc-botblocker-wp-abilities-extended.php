@@ -847,3 +847,4 @@ if ( ! function_exists( 'bbcs_get_wp_ability_extended_definitions' ) ) {
 require_once __DIR__ . '/inc-botblocker-wp-abilities-read.php';
 require_once __DIR__ . '/inc-botblocker-wp-abilities-write.php';
 require_once __DIR__ . '/inc-botblocker-wp-abilities-diagnostics.php';
+require_once __DIR__ . '/inc-botblocker-wp-abilities-addons.php';

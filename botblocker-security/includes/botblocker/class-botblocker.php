@@ -10,12 +10,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * This class is responsible for all the operations against bots.
  * It handles detections, logging, and blocking of suspicious bot activities.
  *
- * @version    1.7.12
+ * @version    1.7.13
  * @author     BotBlocker Team
  * @package    Botblocker
  * @subpackage Botblocker/includes
  */
 
+require_once BOTBLOCKER_DIR . 'includes/class-botblocker-direction.php';
 require_once BOTBLOCKER_DIR . 'includes/botblocker/class-botblocker-base.php';
 require_once BOTBLOCKER_DIR . 'includes/botblocker/class-botblocker-settings.php';
 require_once BOTBLOCKER_DIR . 'includes/class-botblocker-enumeration-guard.php';
@@ -89,6 +90,7 @@ class BotBlocker extends BotBlockerBase {
 		$this->load_data();
 		$this->initialize_config();
 		$this->load_settings();
+		add_filter( 'bbcs_static_response_headers', array( $this, 'static_response_headers' ), 10, 2 );
 		$this->strip_php_version_header();
 		BotBlockerEnumerationGuard::register( $this->settings );
 		BotBlockerHeaderGuard::register( $this->settings );
@@ -117,6 +119,10 @@ class BotBlocker extends BotBlockerBase {
 	}
 
 	public function run(): void {
+		if ( BotBlockerSelfTest::consumeSkip() ) {
+			$this->define_no_cache_constants();
+			return;
+		}
 
 		do_action( 'bbcs_botblocker_before_request_check', $this );
 		if ( $this->apply_addon_traffic_decisions( 'before_prefly_checks' ) ) {
@@ -262,7 +268,6 @@ class BotBlocker extends BotBlockerBase {
 			'recaptcha_secret3',
 			'salt',
 			'redis_password',
-			'memcached_password',
 			'password',
 			'secret',
 			'api_key',

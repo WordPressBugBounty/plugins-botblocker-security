@@ -9,7 +9,7 @@
     });
 
     // Cloud API status
-    $(document).ready(function () {
+    $(function () {
         $('#bbcs_refresh_cloud_api').on('click', function () {
             var $btn = $(this);
             if ($btn.prop('disabled')) return;
@@ -55,7 +55,7 @@
         });
     });
 
-    jQuery(document).ready(function ($) {
+    jQuery(function ($) {
         $('#bbcs_toggle_cloud_api_btn').on('click', function (e) {
             e.preventDefault();
             var $btn = $(this);

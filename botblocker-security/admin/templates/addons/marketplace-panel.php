@@ -14,8 +14,13 @@ return static function (Botblocker_AddonsViewModel $data, bool $isActive): void 
 	<?php endif; ?>
 	<div class="bbcs-grid bbcs-grid--3" id="bbcs-market-grid"<?php echo ! empty($data->market_lazy) ? ' data-bbcs-market-lazy="1"' : ''; ?>>
 		<?php if (! empty($data->market_lazy)) : ?>
-			<?php foreach ($data->addons as $slug => $bbcs_addon) : ?>
-				<?php $render_card($data, $slug, null, $bbcs_addon); ?>
+			<?php foreach ($data->marketplace_installed_cards as $bbcs_card) : ?>
+				<?php
+				$slug      = $bbcs_card->slug;
+				$bbcs_item = isset($data->marketBySlug[$slug]) ? $data->marketBySlug[$slug] : null;
+				$local     = isset($data->addons[$slug]) ? $data->addons[$slug] : null;
+				$render_card($data, $slug, $bbcs_item, $local);
+				?>
 			<?php endforeach; ?>
 			<?php for ($i = 0; $i < 6; $i++) : ?>
 				<div class="bbcs-card bbcs-addon bbcs-addon-skeleton"<?php echo 0 === $i ? ' id="bbcs-market-catalog-pending"' : ''; ?> aria-hidden="true">

@@ -198,7 +198,7 @@ add_action(
 
 		?>
 	<!DOCTYPE html>
-	<html>
+	<html <?php language_attributes(); ?>>
 
 	<head>
 		<meta charset="UTF-8">

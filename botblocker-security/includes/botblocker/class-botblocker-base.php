@@ -218,6 +218,7 @@ abstract class BotBlockerBase {
 	public $denied_data;
 	public $block_data;
 	public $block_wait_seconds;
+	public $block_is_permanent = false;
 
 	// Control properties
 	public $should_show_check_page      = false;

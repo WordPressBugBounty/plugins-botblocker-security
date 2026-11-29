@@ -88,6 +88,8 @@ final class Botblocker_SidebarViewModel {
 		$this->apply_early_init_disabled_message();
 
 		$this->toggles                       = new \BotBlocker\Component\Botblocker_StatusToggles();
+		$this->toggles->rate_limit_checked   = (int) ( isset( $settings->bbcs_rate_check_enabled ) ? $settings->bbcs_rate_check_enabled : 1 );
+		$this->toggles->brute_force_checked  = (int) ( isset( $settings->login_brutforce_enabled ) ? $settings->login_brutforce_enabled : 1 );
 		$this->toggles->early_init_checked   = $this->early_available ? (int) ( isset( $settings->early_init_enable ) ? $settings->early_init_enable : 0 ) : 0;
 		$this->toggles->early_init_available = $this->early_available;
 		$this->toggles->early_init_disabled  = ! $this->early_available;
@@ -119,7 +121,7 @@ final class Botblocker_SidebarViewModel {
 		$this->toggles->ptrcache_time_label = $ptr_labels[ $ptr_time ] ?? ( $ptr_time / 3600 ) . 'h';
 
 		$this->toggles->cache_ui_checked = (int) ( isset( $settings->cache_ui_data ) ? $settings->cache_ui_data : 0 );
-		$ui_dur = (int) ( isset( $settings->cache_ui_duration ) ? $settings->cache_ui_duration : 300 );
+		$ui_dur = (int) ( isset( $settings->cache_ui_duration ) ? $settings->cache_ui_duration : 1800 );
 		$ui_labels = class_exists( 'BotBlockerDataTime' ) ? BotBlockerDataTime::getCacheDurations() : array();
 		$this->toggles->cache_ui_duration_label = $ui_labels[ $ui_dur ] ?? ( $ui_dur / 60 ) . 'm';
 

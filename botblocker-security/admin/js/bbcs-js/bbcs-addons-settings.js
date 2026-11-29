@@ -26,7 +26,7 @@
 		$forms.each(function () {
 			var $form = $(this);
 			var initial = $form.serialize();
-			var $unsavedLabel = $form.find('.bbcs-unsaved-label');
+			var $unsavedLabel = $('[data-bbcs-unsaved-for="' + this.id + '"]');
 
 			function checkDirty() {
 				var dirty = $form.serialize() !== initial;

@@ -45,6 +45,18 @@ class BotBlockerCompatibility {
 		return date_i18n( $format, $timestamp );
 	}
 
+	public static function parseSiteExpiry( string $value ): int {
+		if ( $value === '' ) {
+			return 0;
+		}
+
+		try {
+			return ( new DateTimeImmutable( $value, wp_timezone() ) )->getTimestamp();
+		} catch ( Exception $exception ) {
+			return 0;
+		}
+	}
+
 	public static function wpTimezoneString(): string {
 		$fn = 'wp_timezone_string';
 		if ( function_exists( $fn ) ) {

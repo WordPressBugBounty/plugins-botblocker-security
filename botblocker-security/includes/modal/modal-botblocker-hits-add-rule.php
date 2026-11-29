@@ -53,7 +53,7 @@ use BotBlocker\Component\Base;
 								</div>
 								<div class="bbcs_text_input_inner">
 									<input type="text" name="ip" id="this_ip" hidden>
-									<textarea class="bbcs_text_input_input" id="data" name="data" rows="3"></textarea>
+									<textarea class="bbcs_text_input_input bbcs-ltr" id="data" name="data" rows="3"></textarea>
 								</div>
 							</div>
 						</div>

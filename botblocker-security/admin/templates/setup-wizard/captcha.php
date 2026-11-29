@@ -4,120 +4,33 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return static function ( Botblocker_SetupWizard_ViewModel $d ): void {
-	$video_base = BOTBLOCKER_MATERIALS_URL . 'video/captcha/';
-	$captcha_options = array(
-		array(
-			'id'          => 8,
-			'title'       => __( 'Silent Auto-Verify (No Captcha)', 'botblocker-security' ),
-			'description' => __( 'No visible checks. Decisions based on IP databases and threat intelligence.', 'botblocker-security' ),
-			'image'       => $d->captcha_preview_img_url,
-			'video'       => '',
-			'recommended' => true,
-		),
-		array(
-			'id'          => 1,
-			'title'       => __( 'Color Buttons', 'botblocker-security' ),
-			'description' => __( 'Pick the correct color. Simple logic, hard to automate.', 'botblocker-security' ),
-			'image'       => '',
-			'video'       => $video_base . 'color_circles.mp4',
-			'recommended' => false,
-		),
-		array(
-			'id'          => 2,
-			'title'       => __( 'BotBlocker Image Captcha', 'botblocker-security' ),
-			'description' => __( 'Select matching images. Best balance of protection and UX.', 'botblocker-security' ),
-			'image'       => '',
-			'video'       => $video_base . 'images.mp4',
-			'recommended' => false,
-		),
-		array(
-			'id'          => 5,
-			'title'       => __( 'Dynamic Shape Captcha', 'botblocker-security' ),
-			'description' => __( 'Match rotating shapes. BotBlocker exclusive.', 'botblocker-security' ),
-			'image'       => '',
-			'video'       => $video_base . 'shapes.mp4',
-			'recommended' => false,
-		),
-		array(
-			'id'          => 6,
-			'title'       => __( 'Dynamic Digit Captcha', 'botblocker-security' ),
-			'description' => __( 'Simple math with moving numbers. Easy and effective.', 'botblocker-security' ),
-			'image'       => '',
-			'video'       => $video_base . 'digits.mp4',
-			'recommended' => false,
-		),
-		array(
-			'id'          => 7,
-			'title'       => __( 'Hold Button Captcha', 'botblocker-security' ),
-			'description' => __( 'Press and hold to confirm. No images or calculations.', 'botblocker-security' ),
-			'image'       => '',
-			'video'       => $video_base . 'hold_button.mp4',
-			'recommended' => false,
-		),
-		array(
-			'id'          => 3,
-			'title'       => __( 'Google reCAPTCHA v2 with Button', 'botblocker-security' ),
-			'description' => __( 'Use Google reCAPTCHA v2 together with a visible verification button.', 'botblocker-security' ),
-			'image'       => BOTBLOCKER_URL . 'public/icons/google.svg',
-			'video'       => '',
-			'recommended' => false,
-		),
-		array(
-			'id'          => 4,
-			'title'       => __( 'Google reCAPTCHA v2', 'botblocker-security' ),
-			'description' => __( 'Use Google reCAPTCHA v2 as the verification challenge.', 'botblocker-security' ),
-			'image'       => BOTBLOCKER_URL . 'public/icons/google.svg',
-			'video'       => '',
-			'recommended' => false,
-		),
+	$previews = BotBlockerUI::captcha_mode_previews( $d->captcha_img_pack );
+	$titles   = array(
+		8 => __( 'Silent Auto-Verify (No Captcha)', 'botblocker-security' ),
+		1 => __( 'Color Buttons', 'botblocker-security' ),
+		2 => __( 'BotBlocker Image Captcha', 'botblocker-security' ),
+		5 => __( 'Dynamic Shape Captcha', 'botblocker-security' ),
+		6 => __( 'Dynamic Digit Captcha', 'botblocker-security' ),
+		7 => __( 'Hold Button Captcha', 'botblocker-security' ),
+		3 => __( 'Google reCAPTCHA v2 with Button', 'botblocker-security' ),
+		4 => __( 'Google reCAPTCHA v2', 'botblocker-security' ),
 	);
-
-	if ( class_exists( 'BotBlockerCaptchaRegistry' ) ) {
-		foreach ( BotBlockerCaptchaRegistry::wizardCards() as $wizard_card ) {
-			// Only show addon captchas whose provider keys are configured.
-			$card_id = (int) $wizard_card['id'];
-			if ( ! BotBlockerCaptchaRegistry::hasKeys( $card_id ) ) {
-				continue;
-			}
-			$captcha_options[] = array(
-				'id'          => $card_id,
-				'title'       => (string) $wizard_card['title'],
-				'description' => (string) $wizard_card['subtitle'],
-				'image'       => (string) $wizard_card['icon_url'],
-				'video'       => '',
-				'recommended' => false,
-			);
-		}
-	}
-
-	$addon_modes = apply_filters( 'bbcs_setup_wizard_captcha_modes', array() );
-	foreach ( $addon_modes as $addon_mode ) {
-		if ( empty( $addon_mode['id'] ) || (int) $addon_mode['id'] < 90 ) {
-			continue;
-		}
-		$addon_mode_id = (int) $addon_mode['id'];
-		// Modes registered through the captcha registry are gated by their
-		// keys probe; unregistered modes pass through (filter-only providers).
-		if ( class_exists( 'BotBlockerCaptchaRegistry' ) && BotBlockerCaptchaRegistry::has( $addon_mode_id ) && ! BotBlockerCaptchaRegistry::hasKeys( $addon_mode_id ) ) {
-			continue;
-		}
+	$captcha_options = array();
+	foreach ( $titles as $mode_id => $mode_title ) {
 		$captcha_options[] = array(
-			'id'          => $addon_mode_id,
-			'title'       => isset( $addon_mode['title'] ) ? (string) $addon_mode['title'] : '',
-			'description' => isset( $addon_mode['subtitle'] ) ? (string) $addon_mode['subtitle'] : '',
-			'image'       => isset( $addon_mode['icon_url'] ) ? (string) $addon_mode['icon_url'] : '',
-			'video'       => '',
-			'recommended' => false,
+			'id'          => $mode_id,
+			'title'       => $mode_title,
+			'description' => $previews[ $mode_id ]['description'],
+			'image'       => $previews[ $mode_id ]['image'],
+			'video'       => $previews[ $mode_id ]['video'],
+			'recommended' => 8 === $mode_id,
 		);
 	}
+
 	?>
-	<div class="bbcs-wizstep" data-step="5">
+	<div class="bbcs-wizstep" data-step="3">
 		<h2 class="bbcs-wiztitle"><?php esc_html_e( 'Choose primary BotBlocker verification', 'botblocker-security' ); ?></h2>
 		<p class="bbcs-wizsub"><?php esc_html_e( 'Select the challenge visitors see when BotBlocker needs extra proof.', 'botblocker-security' ); ?></p>
-
-		<div class="bbcs-card bbcs-card-pad bbcs-mb-3h bbcs-blue-card">
-			<div class="bbcs-fs-xs bbcs-dim"><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-bolt"></use></svg> <b><?php esc_html_e( 'Primary verification:', 'botblocker-security' ); ?></b> <?php esc_html_e( 'Choose one BotBlocker challenge below. Google reCAPTCHA v3, when enabled above, runs invisibly alongside it.', 'botblocker-security' ); ?></div>
-		</div>
 
 		<div class="bbcs-wizcaptcha-layout">
 			<div class="bbcs-wizcaptcha-options" role="radiogroup" aria-label="<?php esc_attr_e( 'CAPTCHA type', 'botblocker-security' ); ?>">
@@ -141,6 +54,18 @@ return static function ( Botblocker_SetupWizard_ViewModel $d ): void {
 								</video>
 							<?php elseif ( '' !== $option['image'] ) : ?>
 								<img class="bbcs-wizcaptcha-image" src="<?php echo esc_url( $option['image'] ); ?>" alt="<?php echo esc_attr( $option['title'] ); ?>" />
+								<?php if ( 3 === (int) $option['id'] ) : ?>
+								<div class="bbcs-wizcaptcha-keys" data-recaptcha-fields="v2" hidden>
+										<div class="bbcs-field">
+											<div class="bbcs-field-label"><?php esc_html_e( 'Google reCAPTCHA v2 site key', 'botblocker-security' ); ?></div>
+											<div class="bbcs-field-box"><input type="text" class="bbcs-input bbcs-input--mono" id="bbcs-wiz-recaptcha-key2" value="<?php echo esc_attr( $d->recaptcha_key2 ); ?>" autocomplete="off"></div>
+										</div>
+										<div class="bbcs-field">
+											<div class="bbcs-field-label"><?php esc_html_e( 'Secret key', 'botblocker-security' ); ?></div>
+											<div class="bbcs-field-box"><input type="text" class="bbcs-input bbcs-input--mono" id="bbcs-wiz-recaptcha-secret2" value="<?php echo esc_attr( $d->recaptcha_secret2 ); ?>" autocomplete="off"></div>
+										</div>
+								</div>
+								<?php endif; ?>
 							<?php else : ?>
 								<svg class="bbcs-wizcaptcha-placeholder bbcs-ico"><use href="#bbcs-i-captcha"></use></svg>
 							<?php endif; ?>
@@ -160,14 +85,38 @@ return static function ( Botblocker_SetupWizard_ViewModel $d ): void {
 			</div>
 		</div>
 
+		<div class="bbcs-card bbcs-wizv3">
+			<div class="bbcs-wizv3-head">
+				<button class="bbcs-toggle<?php echo $d->recaptcha_check ? ' is-on' : ''; ?>" role="switch" type="button" aria-checked="<?php echo $d->recaptcha_check ? 'true' : 'false'; ?>" data-recaptcha-toggle="enable"><span class="bbcs-toggle-knob"></span></button>
+				<div>
+					<div class="bbcs-wizv3-title"><?php esc_html_e( 'Add Google reCAPTCHA v3 as an extra check', 'botblocker-security' ); ?></div>
+					<div class="bbcs-wizv3-desc"><?php esc_html_e( 'Invisible risk score that runs together with the verification selected above.', 'botblocker-security' ); ?></div>
+				</div>
+			</div>
+			<div class="bbcs-wizv3-fields" data-recaptcha-fields="v3"<?php echo $d->recaptcha_check ? '' : ' hidden'; ?>>
+				<div class="bbcs-field">
+					<div class="bbcs-field-label"><?php esc_html_e( 'Google reCAPTCHA v3 site key', 'botblocker-security' ); ?></div>
+					<div class="bbcs-field-box"><input type="text" class="bbcs-input bbcs-input--mono" id="bbcs-wiz-recaptcha-key3" value="<?php echo esc_attr( $d->recaptcha_key3 ); ?>" autocomplete="off"></div>
+				</div>
+				<div class="bbcs-field">
+					<div class="bbcs-field-label"><?php esc_html_e( 'Secret key', 'botblocker-security' ); ?></div>
+					<div class="bbcs-field-box"><input type="text" class="bbcs-input bbcs-input--mono" id="bbcs-wiz-recaptcha-secret3" value="<?php echo esc_attr( $d->recaptcha_secret3 ); ?>" autocomplete="off"></div>
+				</div>
+				<div class="bbcs-field" title="<?php esc_attr_e( 'Lower scores block more traffic; higher scores are more permissive.', 'botblocker-security' ); ?>">
+					<div class="bbcs-field-label"><?php esc_html_e( 'Score threshold', 'botblocker-security' ); ?> - <span id="bbcs-wiz-recaptcha-threshold-value"><?php echo esc_html( $d->recaptcha_tresshold ); ?></span></div>
+					<div class="bbcs-field-box"><input type="range" class="bbcs-range bbcs-fill" id="bbcs-wiz-recaptcha-threshold" min="0.1" max="1" step="0.1" value="<?php echo esc_attr( $d->recaptcha_tresshold ); ?>"></div>
+				</div>
+				<div class="bbcs-option"><button class="bbcs-toggle<?php echo $d->recaptcha_v3_ipv6_block ? ' is-on' : ''; ?>" role="switch" type="button" aria-checked="<?php echo $d->recaptcha_v3_ipv6_block ? 'true' : 'false'; ?>" data-recaptcha-toggle="ipv6"><span class="bbcs-toggle-knob"></span></button><span class="bbcs-option-label"><?php esc_html_e( 'Disable reCAPTCHA for IPv6 visitors', 'botblocker-security' ); ?></span></div>
+			</div>
+		</div>
+
 		<div class="bbcs-card bbcs-card-pad bbcs-mb-3h bbcs-blue-card">
-			<?php $integrations_url = $d->integrations_url; ?>
-			<div class="bbcs-fs-xs bbcs-dim"><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-bolt"></use></svg> <b><?php esc_html_e( 'Tip:', 'botblocker-security' ); ?></b> <?php printf( /* translators: %s: URL to Integrations settings page */ esc_html__( 'Google reCaptcha keys can also be changed later in %s.', 'botblocker-security' ), '<a class="bbcs-link" href="' . esc_url( $integrations_url ) . '">' . esc_html__( 'Integrations', 'botblocker-security' ) . '</a>' ); ?></div>
+			<div class="bbcs-fs-xs bbcs-dim"><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-bolt"></use></svg> <b><?php esc_html_e( 'Tip:', 'botblocker-security' ); ?></b> <?php printf( /* translators: %s: URL to Integrations settings page */ esc_html__( 'Google reCaptcha keys can also be changed later in %s.', 'botblocker-security' ), '<a class="bbcs-link" href="' . esc_url( $d->integrations_url ) . '">' . esc_html__( 'Integrations', 'botblocker-security' ) . '</a>' ); ?></div>
 		</div>
 
 		<div class="bbcs-wizcta">
-			<button class="bbcs-btn bbcs-btn--lg" id="bbcs-wiz-back5"><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-arrowL"></use></svg> <?php esc_html_e( 'Back', 'botblocker-security' ); ?></button>
-			<button class="bbcs-btn bbcs-btn--pri bbcs-btn--lg" id="bbcs-wiz-next5"><?php esc_html_e( 'Continue', 'botblocker-security' ); ?> <svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-arrowR"></use></svg></button>
+			<button class="bbcs-btn bbcs-btn--lg" id="bbcs-wiz-back3"><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-arrowL"></use></svg> <?php esc_html_e( 'Back', 'botblocker-security' ); ?></button>
+			<button class="bbcs-btn bbcs-btn--pri bbcs-btn--lg" id="bbcs-wiz-next3"><?php esc_html_e( 'Continue', 'botblocker-security' ); ?> <svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-arrowR"></use></svg></button>
 		</div>
 	</div>
 <?php };

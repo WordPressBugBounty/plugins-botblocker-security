@@ -50,7 +50,7 @@
         }
     }
 
-    $(document).ready(function () {
+    $(function () {
         var installed = getParam('bbcs_installed');
         var uploaded = getParam('bbcs_uploaded');
         var updated = getParam('bbcs_updated');
@@ -175,15 +175,29 @@
             }
         });
 
+        function syncPagehead() {
+            var tab = $('.bbcs-tabpanel').not('[hidden]').first().data('tabpanel') || 'Marketplace';
+            var $heads = $('[data-bbcs-pagehead-for]');
+            $heads.prop('hidden', true);
+            var $current = $heads.filter(function () { return $(this).data('bbcs-pagehead-for') === tab; });
+            if (!$current.length) {
+                $current = $heads.filter('[data-bbcs-pagehead-for="Marketplace"]');
+            }
+            $current.prop('hidden', false);
+        }
+
+        $(document).on('click', '.bbcs-snav-item', syncPagehead);
+        syncPagehead();
+
         /* ── Back to Marketplace (no page refresh) ── */
         $(document).on('click', '[data-bbcs-back-to-marketplace]', function (e) {
             e.preventDefault();
             // Hide all tabpanels
-            $('.bbcs-tabpanel').attr('hidden', true).attr('aria-hidden', 'true');
+            $('.bbcs-tabpanel').prop('hidden', true).attr('aria-hidden', 'true');
             // Show marketplace
             var $market = $('[data-tabpanel="Marketplace"]');
             if ($market.length) {
-                $market.removeAttr('hidden').removeAttr('aria-hidden');
+                $market.prop('hidden', false).removeAttr('aria-hidden');
             }
             // Remove active from snav items
             $('.bbcs-snav-item').removeClass('is-active').attr('aria-current', 'false');
@@ -195,6 +209,7 @@
             }
             // Clear hash
             try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
+            syncPagehead();
         });
 
         // Loading overlay on addon form submit
@@ -219,10 +234,28 @@
         count = parseInt(count, 10) || 0;
         if (count > 0) {
             var tpl = (window.bbcsAddonsL10n && bbcsAddonsL10n.update_all) || 'Update All (%d)';
-            $btn.removeAttr('hidden').text(tpl.replace('%d', String(count)));
+            $btn.prop('hidden', false).text(tpl.replace('%d', String(count)));
         } else {
-            $btn.attr('hidden', true);
+            $btn.prop('hidden', true);
         }
+    }
+
+    function addUpdateButton($card, item) {
+        var L = window.bbcsAddonsL10n || {};
+        if (!L.update_nonce || !item.url || $card.hasClass('bbcs-addon--attention')) { return; }
+        var $right = $card.find('.bbcs-addon-footer-right');
+        if (!$right.find('input[name="bbcs_delete_addon_nonce"]').length) { return; }
+        if ($right.find('input[name="action"][value="bbcs_update_addon"]').length) { return; }
+        var title = L.update_tag || 'Update';
+        var $form = $('<form method="post" class="bbcs-inline m-0"></form>').attr('action', L.admin_post_url || 'admin-post.php');
+        $form.append($('<input type="hidden" name="action" value="bbcs_update_addon">'));
+        $form.append($('<input type="hidden" name="slug">').val(item.slug));
+        $form.append($('<input type="hidden" name="url">').val(item.url));
+        $form.append($('<input type="hidden" name="requires_core">').val(item.requires_core || ''));
+        $form.append($('<input type="hidden" name="bbcs_update_addon_nonce">').val(L.update_nonce));
+        $form.append($('<button type="submit" class="bbcs-btn bbcs-btn--icon"><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-refresh"></use></svg></button>').attr('title', title));
+        $right.prepend($form);
+        $card.addClass('bbcs-addon--update');
     }
 
     function patchInstalledCards(market) {
@@ -239,6 +272,7 @@
                         '<span class="bbcs-tag bbcs-tag--green bbcs-tag--update">' + $('<span>').text((window.bbcsAddonsL10n && bbcsAddonsL10n.update_tag) || 'Update').html() + '</span>'
                     );
                 }
+                addUpdateButton($card, item);
             }
             if (item.remote_ver) {
                 var $ver = $card.find('.bbcs-addon-ver');
@@ -279,7 +313,7 @@
             if (data.message) {
                 var $notice = $('#bbcs-market-notice');
                 if ($notice.length) {
-                    $notice.removeAttr('hidden').addClass('bbcs-card bbcs-card-pad bbcs-amber-card bbcs-mb-3').text(data.message);
+                    $notice.prop('hidden', false).addClass('bbcs-card bbcs-card-pad bbcs-amber-card bbcs-mb-3').text(data.message);
                 } else {
                     showNotice('warning', data.message);
                 }

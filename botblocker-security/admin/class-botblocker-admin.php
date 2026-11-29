@@ -123,7 +123,24 @@ class Botblocker_Admin {
 	 */
 	public function enqueue_scripts(): void {
 		$screen = get_current_screen();
-		if ( ! $screen || ! in_array( $screen->id, $this->get_botblocker_screen_ids(), true ) ) {
+		if ( ! $screen ) {
+			return;
+		}
+
+		if ( $screen->id === 'dashboard' || $this->is_screen( $screen->id, 'botblocker_page_bbcs_rules' ) || $this->is_screen( $screen->id, 'botblocker_page_bbcs_reports' ) ) {
+			$expiry_handle = BOTBLOCKER_SHORT_NAME . '-expiry-js';
+			wp_enqueue_script( $expiry_handle, BOTBLOCKER_URL . 'admin/js/bbcs-js/bbcs-expiry.js', array(), BOTBLOCKER_VERSION, true );
+			wp_localize_script( $expiry_handle, 'bbcsExpiryL10n', array(
+				'siteZone'   => BotBlockerCompatibility::wpTimezoneString(),
+				'siteNow'    => time(),
+				/* translators: %1$s: date and time with time zone, e.g. 2027-07-05 13:26 (UTC) */
+				'site'       => __( 'Site: %1$s', 'botblocker-security' ),
+				/* translators: %1$s: date and time with time zone, e.g. 2027-07-05 16:26 (Europe/Kyiv, UTC+3) */
+				'browser'    => __( 'Your browser: %1$s', 'botblocker-security' ),
+			) );
+		}
+
+		if ( ! in_array( $screen->id, $this->get_botblocker_screen_ids(), true ) ) {
 			return;
 		}
 
@@ -297,7 +314,7 @@ class Botblocker_Admin {
 
 		// Rules page - 9 JS modules + per-module l10n.
 		if ( $this->is_screen( $screen->id, 'botblocker_page_bbcs_rules' ) ) {
-			$rules_deps = array( 'jquery', BOTBLOCKER_SHORT_NAME . '-shared-helpers-js' );
+			$rules_deps = array( 'jquery', BOTBLOCKER_SHORT_NAME . '-shared-helpers-js', BOTBLOCKER_SHORT_NAME . '-expiry-js' );
 			wp_enqueue_script( BOTBLOCKER_SHORT_NAME . '-rules-js', plugin_dir_url( __FILE__ ) . 'js/bbcs-js/bbcs-rules.js', $rules_deps, BOTBLOCKER_VERSION, true );
 
 			// Module scripts depend on rules-js (shared table helpers). Toast lives on global bbcsToast.
@@ -486,7 +503,7 @@ class Botblocker_Admin {
 
 		// Reports page.
 		if ( $this->is_screen( $screen->id, 'botblocker_page_bbcs_reports' ) ) {
-			wp_enqueue_script( BOTBLOCKER_SHORT_NAME . '-hits-js', plugin_dir_url( __FILE__ ) . 'js/bbcs-js/bbcs-hits.js', array( 'jquery', BOTBLOCKER_SHORT_NAME . '-toast-js' ), BOTBLOCKER_VERSION, true );
+			wp_enqueue_script( BOTBLOCKER_SHORT_NAME . '-hits-js', plugin_dir_url( __FILE__ ) . 'js/bbcs-js/bbcs-hits.js', array( 'jquery', BOTBLOCKER_SHORT_NAME . '-toast-js', BOTBLOCKER_SHORT_NAME . '-expiry-js' ), BOTBLOCKER_VERSION, true );
 			wp_enqueue_script( BOTBLOCKER_SHORT_NAME . '-audit-js', plugin_dir_url( __FILE__ ) . 'js/bbcs-js/bbcs-audit.js', array( 'jquery' ), BOTBLOCKER_VERSION, true );
 			wp_localize_script( BOTBLOCKER_SHORT_NAME . '-audit-js', 'bbcsAuditL10n', array(
 				'details'           => __( 'Details', 'botblocker-security' ),
@@ -681,6 +698,8 @@ class Botblocker_Admin {
 				/* translators: %d: number of available addon updates */
 				'update_all'         => __( 'Update All (%d)', 'botblocker-security' ),
 				'update_tag'         => __( 'Update', 'botblocker-security' ),
+				'update_nonce'       => wp_create_nonce( 'bbcs_update_addon' ),
+				'admin_post_url'     => admin_url( 'admin-post.php' ),
 				'catalog_error'      => __( 'Failed to load add-on catalog.', 'botblocker-security' ),
 				'catalog_unavailable' => __( 'Add-on catalog is currently unavailable.', 'botblocker-security' ),
 			) );

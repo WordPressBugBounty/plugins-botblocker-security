@@ -39,9 +39,9 @@
 .mb-2 { margin-bottom: var(--bbcs-sp-4); }
 .mb-3 { margin-bottom: var(--bbcs-sp-5); }
 .mt-2 { margin-top: var(--bbcs-sp-4); }
-.me-1 { margin-right: .25rem !important; }
-.me-2 { margin-right: var(--bbcs-sp-4); }
-.ms-1 { margin-left: var(--bbcs-sp-2); }
+.me-1 { margin-inline-end: .25rem !important; }
+.me-2 { margin-inline-end: var(--bbcs-sp-4); }
+.ms-1 { margin-inline-start: var(--bbcs-sp-2); }
 .w-100 { width: 100%; }
 
 /* ── Cards: legacy → bbcs ── */
@@ -59,7 +59,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-radius: var(--bbcs-r-md) var(--bbcs-r-md) 0 0;
+  border-start-start-radius: var(--bbcs-r-md);
+  border-start-end-radius: var(--bbcs-r-md);
 }
 .bbcs-app .card-title {
   font-size: var(--bbcs-fs-md);
@@ -79,7 +80,8 @@
   background: var(--bbcs-s2);
   border-top: 1px solid var(--bbcs-line);
   padding: var(--bbcs-sp-3) var(--bbcs-sp-4);
-  border-radius: 0 0 var(--bbcs-r-md) var(--bbcs-r-md);
+  border-end-start-radius: var(--bbcs-r-md);
+  border-end-end-radius: var(--bbcs-r-md);
   font-size: var(--bbcs-fs-xs);
   color: var(--bbcs-tx2);
 }
@@ -226,7 +228,7 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236b7280' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
-  padding-right: 2rem;
+  padding-inline-end: 2rem;
 }
 .bbcs-app input[type="range"].bbcs_text_input_input {
   padding: 0;
@@ -274,7 +276,7 @@
 .bbcs-app .bbcs_slider {
   position: absolute;
   cursor: pointer;
-  top: 0; left: 0; right: 0; bottom: 0;
+  top: 0; inset-inline-start: 0; inset-inline-end: 0; bottom: 0;
   background: var(--bbcs-line);
   border: 1px solid var(--bbcs-line2);
   border-radius: var(--bbcs-toggle-r);
@@ -285,7 +287,7 @@
   position: absolute;
   height: var(--bbcs-toggle-knob);
   width: var(--bbcs-toggle-knob);
-  left: var(--bbcs-sp-h);
+  inset-inline-start: var(--bbcs-sp-h);
   bottom: var(--bbcs-sp-h);
   background: var(--bbcs-s1);
   border-radius: var(--bbcs-r-pill);
@@ -297,7 +299,7 @@
   border-color: transparent;
 }
 .bbcs-app .bbcs_switch input:checked + .bbcs_slider::before {
-  transform: translateX(calc(var(--bbcs-toggle-w) - var(--bbcs-toggle-knob) - var(--bbcs-sp-1)));
+  transform: translateX(calc((var(--bbcs-toggle-w) - var(--bbcs-toggle-knob) - var(--bbcs-sp-1)) * var(--bbcs-dir, 1)));
 }
 .bbcs-app .bbcs_switch input:disabled + .bbcs_slider {
   opacity: 0.45;
@@ -318,7 +320,7 @@
 .bbcs-app .dropdown-menu {
   position: absolute;
   top: 100%;
-  right: 0;
+  inset-inline-end: 0;
   z-index: var(--bbcs-z-dropdown);
   min-width: 200px;
   background: var(--bbcs-s1);
@@ -445,7 +447,7 @@
 .bbcs-app .text-muted { color: var(--bbcs-tx2) !important; }
 .bbcs-app .text-light { color: var(--bbcs-s1) !important; }
 .bbcs-app .bg-primary { background-color: var(--bbcs-wp-blue) !important; }
-.bbcs-app .float-end { float: right; }
+.bbcs-app .float-end { float: inline-end; }
 .bbcs-app .clearfix::after { content: ''; display: table; clear: both; }
 
 /* ── Form controls ── */
@@ -484,7 +486,7 @@
 
 /* ── Card border left ── */
 .bbcs-app .bbcs-card-border-left {
-  border-left: 3px solid var(--bbcs-wp-blue);
+  border-inline-start: 3px solid var(--bbcs-wp-blue);
 }
 
 /* ── Card header colors ── */
@@ -977,8 +979,8 @@
 /* Nullify Bootstrap grid cell padding on toolbar cells */
 .dt-container .row:not(.dt-layout-table) > .dt-layout-start,
 .dt-container .row:not(.dt-layout-table) > .dt-layout-end {
-  padding-left: 0;
-  padding-right: 0;
+  padding-inline-start: 0;
+  padding-inline-end: 0;
 }
 .dt-container .dt-layout-start .dt-search {
   width: 100%;
@@ -988,13 +990,16 @@
 }
 .dt-container .dt-layout-start .dt-search input {
   width: 100%;
-  margin-left: 0;
-  padding-left: 32px;
+  margin-inline-start: 0;
+  padding-inline-start: 32px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: 10px center;
   background-size: 16px;
 }
+
+body.rtl .bbcs-app select.bbcs_select_input_input { background-position: left 0.75rem center; }
+body.rtl .dt-container .dt-layout-start .dt-search input { background-position: right 10px center; }
 
 /* ── DataTables processing overlay: transparent bg, dots only ── */
 .bbcs-app .dt-processing {

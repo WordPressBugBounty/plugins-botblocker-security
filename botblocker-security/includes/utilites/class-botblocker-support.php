@@ -45,7 +45,7 @@ class BotBlockerSupport {
 						
 						<div class="bbcs-form-group">
 							<label for="bbcs-email"><?php echo esc_html__( 'Email', 'botblocker-security' ); ?></label>
-							<input type="email" id="bbcs-email" name="email" required placeholder="<?php echo esc_attr__( 'Enter your email', 'botblocker-security' ); ?>">
+							<input type="email" dir="ltr" id="bbcs-email" name="email" required placeholder="<?php echo esc_attr__( 'Enter your email', 'botblocker-security' ); ?>">
 						</div>
 						
 						<div class="bbcs-form-group">

@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return static function ( Botblocker_SetupWizard_ViewModel $d ): void { ?>
-	<div class="bbcs-wizstep" data-step="8">
+	<div class="bbcs-wizstep" data-step="7">
 		<div class="bbcs-wizsuccess">
 			<div class="bbcs-wizsuccess-ic"><svg class="bbcs-ico bbcs-ico--xl bbcs-ico--thick"><use href="#bbcs-i-check"></use></svg></div>
 			<h2 class="bbcs-wiztitle"><?php esc_html_e( 'Your site is protected!', 'botblocker-security' ); ?></h2>

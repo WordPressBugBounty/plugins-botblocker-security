@@ -37,23 +37,23 @@
   display: flex;
   gap: var(--bbcs-sp-3h);
   align-items: flex-start;
-  border-left: 4px solid var(--bbcs-line);
+  border-inline-start: 4px solid var(--bbcs-line);
 }
 
 .bbcs-st-result[data-tone="ok"] {
-  border-left-color: var(--bbcs-green);
+  border-inline-start-color: var(--bbcs-green);
 }
 
 .bbcs-st-result[data-tone="warn"] {
-  border-left-color: var(--bbcs-amber);
+  border-inline-start-color: var(--bbcs-amber);
 }
 
 .bbcs-st-result[data-tone="bad"] {
-  border-left-color: var(--bbcs-red);
+  border-inline-start-color: var(--bbcs-red);
 }
 
 .bbcs-st-result[data-tone="info"] {
-  border-left-color: var(--bbcs-blue);
+  border-inline-start-color: var(--bbcs-blue);
 }
 
 .bbcs-st-icon {
@@ -170,7 +170,7 @@
 .bbcs-st-why li:before {
   content: "";
   position: absolute;
-  left: var(--bbcs-sp-1);
+  inset-inline-start: var(--bbcs-sp-1);
   top: 13px;
   width: 7px;
   height: 7px;
@@ -199,7 +199,7 @@
 .bbcs-st-steps li:after {
   content: "";
   position: absolute;
-  left: 10px;
+  inset-inline-start: 10px;
   top: 24px;
   bottom: 2px;
   width: 2px;
@@ -212,7 +212,7 @@
 
 .bbcs-st-dot {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   width: 22px;
   height: 22px;
@@ -486,7 +486,7 @@
   margin: var(--bbcs-sp-4) 0 0;
   padding: var(--bbcs-sp-4) var(--bbcs-sp-4h);
   border: 1px solid var(--bbcs-amber);
-  border-left: 6px solid var(--bbcs-amber);
+  border-inline-start: 6px solid var(--bbcs-amber);
   border-radius: var(--bbcs-r-lg);
   background: var(--bbcs-amber-dim);
 }
@@ -516,7 +516,7 @@
 
 .bbcs-st-warn.bbcs-st-warn-info {
   border-color: var(--bbcs-blue-dim-d);
-  border-left-color: var(--bbcs-blue);
+  border-inline-start-color: var(--bbcs-blue);
   background: var(--bbcs-blue-dim);
 }
 

@@ -52,6 +52,8 @@ class BotBlockerLangOptions {
 			'tr_TR' => 'Türkçe (Türkiye)',
 			'zh_CN' => '中文 (中国)',
 			'ar'    => 'العربية (السعودية)',
+			'az'    => 'Azərbaycanca',
+			'bel'   => 'Беларуская (Беларусь)',
 			'nl_NL' => 'Nederlands',
 			'sv_SE' => 'Svenska',
 			'ko_KR' => '한국어',
@@ -94,6 +96,7 @@ class BotBlockerLangOptions {
 				'uk' => 'ua',
 				'ar' => 'sa',
 				'ko' => 'kr',
+				'bel' => 'by',
 			);
 
 			if ( preg_match( '/^[a-z]{2,3}_([A-Z]{2})$/i', $data_lang, $matches ) ) {
@@ -114,7 +117,7 @@ class BotBlockerLangOptions {
 		usort($options, static function ($a, $b) {
 			if ($a['lang'] === 'en_US') return -1;
 			if ($b['lang'] === 'en_US') return 1;
-			return strcoll($a['name'], $b['name']);
+			return strcmp($a['name'], $b['name']);
 		});
 
 		return $options;
@@ -129,6 +132,7 @@ class BotBlockerLangOptions {
 			'uk' => 'ua',
 			'ar' => 'sa',
 			'ko' => 'kr',
+			'bel' => 'by',
 		);
 
 		foreach ( $mo_files as $f ) {
@@ -155,7 +159,7 @@ class BotBlockerLangOptions {
 		usort($items, static function ($a, $b) {
 			if ($a['lang'] === 'en_US') return -1;
 			if ($b['lang'] === 'en_US') return 1;
-			return strcoll($a['name'], $b['name']);
+			return strcmp($a['name'], $b['name']);
 		});
 		?>    
 	<div class="content">

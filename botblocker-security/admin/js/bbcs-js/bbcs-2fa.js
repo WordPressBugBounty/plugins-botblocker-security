@@ -105,7 +105,7 @@
 
     function resetFormState() {
         const $input = $(SELECTORS.input);
-        $input.val('').focus();
+        $input.val('').trigger('focus');
         // UI.clearInputValidation();
         UI.setLoading(false);
     }
@@ -217,7 +217,7 @@
         });
     }
 
-    $(document).ready(function () {
+    $(function () {
         bindEvents();
     });
 
@@ -296,7 +296,7 @@
                         $container.append(`
                             <div class="col-6">
                                 <div class="bbcs_text_input_inner">
-                                    <input type="text" name="bbcs_2fa_backup_code" class="bbcs_text_input_input" value="${code}" readonly>
+                                    <input type="text" name="bbcs_2fa_backup_code" class="bbcs_text_input_input bbcs-ltr" value="${code}" readonly>
                                 </div>
                             </div>
                         `);

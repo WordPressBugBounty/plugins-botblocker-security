@@ -329,13 +329,12 @@ trait BotBlockerResponseTrait {
 	}
 
 	public function set_block_page( $this_ip_test = null ): void {
+		$expires = isset( $this_ip_test['expires'] ) && is_numeric( $this_ip_test['expires'] ) ? (int) $this_ip_test['expires'] : 0;
+		$this->block_is_permanent = $expires >= BOTBLOCKER_EXP_INF;
+		$this->block_wait_seconds = $this->block_is_permanent ? 0 : max( 0, $expires - $this->time );
+
 		if ( $this->settings->secure_mode == self::SECURE_MODE_FRONTEND ) {
 			$this->should_show_block_page = true;
-
-			$this->block_wait_seconds = 0;
-			if ( isset( $this_ip_test['expires'] ) && is_numeric( $this_ip_test['expires'] ) && $this_ip_test['expires'] - $this->time < 86401 ) {
-				$this->block_wait_seconds = (int) ( $this_ip_test['expires'] - $this->time + 4 );
-			}
 
 			$this->block_data = '';
 			if ( BBCS_BLOCK_REASON_VIEW ) {
@@ -362,40 +361,12 @@ trait BotBlockerResponseTrait {
 
 			$error_tpl = str_replace( '<!--error_code-->', '', $error_tpl );
 
-			if ( isset( $this_ip_test['expires'] ) && is_numeric( $this_ip_test['expires'] ) && $this_ip_test['expires'] - $this->time < 86401 ) { // TODO time
-				$waitTime      = (int) ( $this_ip_test['expires'] - $this->time + 4 );
-				$accessBlocked = esc_html( BotBlockerCaptchaRenderer::t( 'Access has been blocked' ) );
-				$secondsLeft   = esc_html( BotBlockerCaptchaRenderer::t( 'Seconds until unlock:' ) );
-				$ban_message   = '<center><h1 class="info info-block">' . $accessBlocked . '</h1>
-                    <h5 class="block-string">' . $secondsLeft . ' <span id="countdownTimer"><b>' . $waitTime . '</b></span></h5></center>
-                    <script>
-                    (function() {
-                        var endTime = Date.now() + ' . $waitTime . ' * 1000;
-                        function updateCounter() {
-                            var timeLeft = Math.ceil((endTime - Date.now()) / 1000);
-                            var t = document.getElementById("countdownTimer");
-                            if (t) {
-                                var b = t.querySelector("b");
-                                if (b) {
-                                    b.textContent = timeLeft > 0 ? timeLeft : 0;
-                                } else {
-                                    t.innerHTML = "<b>" + (timeLeft > 0 ? timeLeft : 0) + "</b>";
-                                }
-                            }
-                            if (timeLeft <= 0) {
-                                location.reload();
-                                return;
-                            }
-                            requestAnimationFrame(updateCounter);
-                        }
-                        requestAnimationFrame(updateCounter);
-                    })();
-                    </script>';
-
-				$error_tpl = str_replace( '<!--ip_ban_msg-->', $ban_message, $error_tpl );
-			} else {
-				$error_tpl = str_replace( '<!--ip_ban_msg-->', '', $error_tpl );
+			$this->prepare_block_js_data();
+			$block_markup = '<div id="bbcs-block-status"></div>';
+			foreach ( $this->create_block_inline_assets()['scripts'] as $script ) {
+				$block_markup .= '<script>' . $script . '</script>';
 			}
+			$error_tpl = str_replace( '<!--ip_ban_msg-->', $block_markup, $error_tpl );
 			if ( BBCS_BLOCK_REASON_VIEW ) {
 				$error_tpl = str_replace( '<!--reason_message-->', 'REASON_CODE: [' . esc_html( $this->reason_for_action ) . '] / CHECK_RESULT: [' . esc_html( $this->result_of_action ) . ']', $error_tpl );
 			} else {

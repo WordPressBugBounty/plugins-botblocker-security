@@ -92,9 +92,9 @@
           columns: [
             { data: "id", visible: false },
             { data: "priority", width: "80px" },
-            { data: "search", width: "80px" },
-            { data: "data", width: "100px" },
-            { data: "rule", width: "80px"},
+            { data: "search", width: "80px", className: "bbcs-ltr" },
+            { data: "data", width: "100px", className: "bbcs-ltr" },
+            { data: "rule", width: "80px", className: "bbcs-ltr" },
             { data: "comment", width: "100px"},
             {
               data: null,
@@ -265,7 +265,7 @@
         reader.readAsText(file);
     }
       
-    $(document).ready(function () {
+    $(function () {
          
       $('a[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
         var target = $(e.target).attr('href');

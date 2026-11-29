@@ -595,9 +595,11 @@ if ( ! function_exists( 'bbcs_ability_input_string' ) ) {
 		}
 
 		$suppress = $wpdb->suppress_errors( true );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$existing = $wpdb->get_col( 'SHOW TABLES' );
 		$existing = is_array( $existing ) ? array_map( 'strval', $existing ) : null;
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$schema = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT table_name AS name, table_rows AS rows_count, ( data_length + index_length ) AS size_bytes
@@ -607,6 +609,7 @@ if ( ! function_exists( 'bbcs_ability_input_string' ) ) {
 			ARRAY_A
 		);
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$status_rows = $wpdb->get_results( 'SHOW TABLE STATUS', ARRAY_A );
 		$wpdb->suppress_errors( $suppress );
 

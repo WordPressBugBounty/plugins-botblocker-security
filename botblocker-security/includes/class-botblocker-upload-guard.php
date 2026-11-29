@@ -74,10 +74,12 @@ class BotBlockerUploadGuard {
 		if ( $route !== '/wp/v2/media' ) {
 			return $result;
 		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- rest_pre_dispatch filter; WordPress authenticates and checks upload_files in the media route handler
 		if ( empty( $_FILES['file'] ) || ! is_array( $_FILES['file'] ) || ! isset( $_FILES['file']['name'] ) || ! is_string( $_FILES['file']['name'] ) ) {
 			return $result;
 		}
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- rest_pre_dispatch filter; WordPress authenticates and checks upload_files in the media route handler
 		$name   = sanitize_file_name( wp_unslash( $_FILES['file']['name'] ) );
 		$reason = self::rejectionReason( $name );
 		if ( '' === $reason ) {

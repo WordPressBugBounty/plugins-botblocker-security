@@ -116,8 +116,9 @@ final class BBCS_Toastify
 			. '55%{opacity:1;scale:1.03}'
 			. '80%{scale:.99}'
 			. '100%{opacity:1;scale:1}}'
-			. '.toast-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:4px 8px;font-size:16px;line-height:1}'
-			. '.toastify{padding-right:44px}'
+			. '.toast-close{position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);padding:4px 8px;font-size:16px;line-height:1}'
+			. '.toastify{padding-inline-end:44px}'
+			. 'body.rtl .toastify{transform-origin:top left}'
 			. '@media(max-width:782px){'
 			. '.toastify{font-size:13px;padding:10px 18px;max-width:calc(100% - 32px)}'
 			. '}';

@@ -121,10 +121,16 @@ trait BotBlockerMuIP {
 				$this->ip_version = '6';
 			} else {
 				$this->increment_blocked_hit();
+				if ( ! headers_sent() ) {
+					http_response_code( 403 );
+				}
 				die();
 			}
 		} else {
 			$this->increment_blocked_hit();
+			if ( ! headers_sent() ) {
+				http_response_code( 403 );
+			}
 			die();
 		}
 	}

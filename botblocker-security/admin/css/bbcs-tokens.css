@@ -3,6 +3,9 @@
    Change a value here - it changes everywhere in the UI.
    No "magic numbers" in markup: only these variables.
    ============================================================ */
+:root { --bbcs-dir: 1; }
+body.rtl { --bbcs-dir: -1; }
+
 :root {
   /* ── palette (as in WordPress admin) ── */
   --bbcs-wp-blue: #2271b1;

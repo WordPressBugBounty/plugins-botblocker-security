@@ -1,5 +1,5 @@
 // Health Gauge Chart
-jQuery(document).ready(function($){
+jQuery(function($){
     function getColorByPercent(percent) {
         if (percent < 40) return '#dc3545';
         else if (percent < 50) return '#ff5100ff';

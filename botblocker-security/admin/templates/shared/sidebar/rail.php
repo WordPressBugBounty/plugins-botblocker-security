@@ -47,7 +47,7 @@ return static function ( Botblocker_SidebarViewModel $s ): void {
 							<?php elseif ( $i === $p->getFullStars() + 1 && $p->hasHalfStar() ) : ?>
 								<span style="position:relative;display:inline-flex;">
 									<svg class="bbcs-ico bbcs-ico--fill" aria-hidden="true" style="color:var(--bbcs-tx3);"><use href="#bbcs-i-star"></use></svg>
-									<svg class="bbcs-ico bbcs-ico--fill" aria-hidden="true" style="color:var(--bbcs-amber);position:absolute;top:0;left:0;clip-path:inset(0 50% 0 0);"><use href="#bbcs-i-star"></use></svg>
+									<svg class="bbcs-ico bbcs-ico--fill bbcs-star-half" aria-hidden="true" style="color:var(--bbcs-amber);"><use href="#bbcs-i-star"></use></svg>
 								</span>
 							<?php else : ?>
 								<svg class="bbcs-ico" style="color:var(--bbcs-tx3);"><use href="#bbcs-i-star"></use></svg>
@@ -83,7 +83,7 @@ return static function ( Botblocker_SidebarViewModel $s ): void {
 			</div>
 			<p class="bbcs-dim bbcs-fs-sm bbcs-mb-3h"><?php esc_html_e( 'Get security updates and offers by email', 'botblocker-security' ); ?></p>
 			<div class="bbcs-row bbcs-g-2h">
-				<input value="<?php echo esc_attr( $s->contact_email ); ?>" type="email" id="bbcs_contact_email" class="bbcs-input" placeholder="<?php esc_attr_e( 'Your email', 'botblocker-security' ); ?>" style="flex:1;min-width:0;">
+				<input value="<?php echo esc_attr( $s->contact_email ); ?>" type="email" dir="ltr" id="bbcs_contact_email" class="bbcs-input" placeholder="<?php esc_attr_e( 'Your email', 'botblocker-security' ); ?>" style="flex:1;min-width:0;">
 				<button type="button" id="bbcs_send_activation_btn" class="bbcs-btn" style="padding-block:var(--bbcs-sp-2h);">
 					<svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-mail"></use></svg>
 					<?php esc_html_e( 'Subscribe', 'botblocker-security' ); ?>

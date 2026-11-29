@@ -20,6 +20,32 @@
 
     $(document).on('change', 'input[name="bbcs_captcha_mode"]', toggleImgPack);
 
+    function showCaptchaPreview() {
+        var mode = String($('input[name="bbcs_captcha_mode"]').val());
+        $('[data-captcha-preview]').each(function () {
+            var active = this.getAttribute('data-captcha-preview') === mode;
+            this.hidden = !active;
+            var video = this.querySelector('video');
+            if (!video) return;
+            if (active) {
+                video.preload = 'auto';
+                var playing = video.play();
+                if (playing && typeof playing.catch === 'function') playing.catch(function () {});
+            } else {
+                video.pause();
+            }
+        });
+    }
+
+    $(document).on('change', 'input[name="bbcs_captcha_mode"]', showCaptchaPreview);
+
+    $(document).on('change', 'input[name="bbcs_captcha_img_pack"]', function () {
+        var video = document.querySelector('[data-captcha-preview="2"] video');
+        if (!video) return;
+        video.src = video.src.replace(/images-\d+\.mp4/, 'images-' + String($(this).val()) + '.mp4');
+        showCaptchaPreview();
+    });
+
     function togglePaymentSubOptions() {
         // Check toggle button's is-on class (hidden input is never :checked).
         var $mainBtn = $('.bbcs-toggle[data-field="payment_bypass_enable"]');
@@ -35,7 +61,7 @@
     // The change event fires on the hidden input thanks to multipage.js trigger('change').
     $(document).on('change', 'input[name="payment_bypass_enable"]', togglePaymentSubOptions);
 
-    $(document).ready(function () {
+    $(function () {
         toggleImgPack();
         togglePaymentSubOptions();
     });

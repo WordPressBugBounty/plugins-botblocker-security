@@ -15,7 +15,7 @@ trait BotBlockerBlockPageTrait {
 			// a stale `Status:` header would otherwise pin the status).
 			$this->set_denied_headers();
 			require_once BOTBLOCKER_DIR . 'public/class-botblocker-captcha-renderer.php';
-			$title_string              = $this->ip . ' ' . gmdate( 'd.m.Y H:i:s', $this->time );
+			$title_string              = ' · ' . $this->ip . ' ' . gmdate( 'd.m.Y H:i:s', $this->time );
 			$this->template_data_block = array(
 				'extra_data'  => $this->ip,
 				'h1_title'    => BotBlockerCaptchaRenderer::t( 'Please enable JavaScript and reload the page' ),
@@ -30,15 +30,19 @@ trait BotBlockerBlockPageTrait {
 
 	private function prepare_block_js_data(): void {
 		require_once BOTBLOCKER_DIR . 'public/class-botblocker-captcha-renderer.php';
-		$wait                = isset( $this->block_wait_seconds ) ? (int) $this->block_wait_seconds : 0;
-		$reason_view         = ( defined( 'BBCS_BLOCK_REASON_VIEW' ) && BBCS_BLOCK_REASON_VIEW );
+		$reason_view         = (int) $this->settings->secure_mode === self::SECURE_MODE_FRONTEND && BBCS_BLOCK_REASON_VIEW;
 		$this->block_js_data = array(
-			'hasCountdown'  => ( $wait > 0 ),
-			'waitSeconds'   => $wait,
-			'accessBlocked' => BotBlockerCaptchaRenderer::t( 'Access has been blocked' ),
-			'secondsLeft'   => BotBlockerCaptchaRenderer::t( 'Seconds remaining until unlock:' ),
-			'reasonView'    => $reason_view,
-			'reasonText'    => $reason_view ? $this->block_data : '',
+			'waitSeconds'      => (int) $this->block_wait_seconds,
+			'isPermanent'      => $this->block_is_permanent,
+			'accessBlocked'    => BotBlockerCaptchaRenderer::t( 'Access has been blocked' ),
+			'unlockMessage'    => BotBlockerCaptchaRenderer::t( 'Unlocks in %s' ),
+			'unlockDay'        => BotBlockerCaptchaRenderer::t( 'Unlocks in %d day' ),
+			'unlockDays'       => BotBlockerCaptchaRenderer::t( 'Unlocks in %d days' ),
+			'unlockWeek'       => BotBlockerCaptchaRenderer::t( 'Unlocks in %d week' ),
+			'unlockWeeks'      => BotBlockerCaptchaRenderer::t( 'Unlocks in %d weeks' ),
+			'permanentMessage' => BotBlockerCaptchaRenderer::t( 'This block does not expire.' ),
+			'reasonView'       => $reason_view,
+			'reasonText'       => $reason_view ? $this->block_data : '',
 		);
 	}
 

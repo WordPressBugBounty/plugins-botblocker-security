@@ -57,6 +57,7 @@ require_once BOTBLOCKER_DIR . 'includes/ajax/class-botblocker-ajax-addons.php';
 require_once BOTBLOCKER_DIR . 'includes/ajax/class-botblocker-ajax-maintenance.php';
 require_once BOTBLOCKER_DIR . 'includes/ajax/class-botblocker-ajax-backup.php';
 require_once BOTBLOCKER_DIR . 'includes/ajax/class-botblocker-ajax-cache.php';
+require_once BOTBLOCKER_DIR . 'includes/ajax/class-botblocker-ajax-protection.php';
 require_once BOTBLOCKER_DIR . 'includes/ajax/class-botblocker-ajax-debug.php';
 require_once BOTBLOCKER_DIR . 'includes/ajax/class-botblocker-ajax-geo.php';
 require_once BOTBLOCKER_DIR . 'includes/ajax/class-botblocker-ajax-email.php';

@@ -274,6 +274,7 @@ class BotBlockerGeo {
 			'am' => 'Amharic',
 			'ar' => 'Arabic',
 			'as' => 'Assamese',
+			'az' => 'Azerbaijani',
 			'ba' => 'Bashkir',
 			'be' => 'Belarusian',
 			'bg' => 'Bulgarian',

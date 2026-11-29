@@ -14,7 +14,7 @@ trait BotBlockerDeniedPageTrait {
 			// code here so the response is correct on every SAPI.
 			$this->set_denied_headers();
 			require_once BOTBLOCKER_DIR . 'public/class-botblocker-captcha-renderer.php';
-			$title_string               = $this->ip . ' ' . gmdate( 'd.m.Y H:i:s', $this->time );
+			$title_string               = ' · ' . $this->ip . ' ' . gmdate( 'd.m.Y H:i:s', $this->time );
 			$this->template_data_denied = array(
 				'extra_data'   => $this->ip,
 				'h1_title'     => BotBlockerCaptchaRenderer::t( 'Please enable JavaScript and reload the page' ),

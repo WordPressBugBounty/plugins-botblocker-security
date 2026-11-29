@@ -23,7 +23,7 @@ class BotBlockerSettings
 	public $bbcs_allow_empty_accept_lang = 1;
 	public $bbcs_captcha_img_inline = 1;
 	public $bbcs_captcha_img_pack   = 1;
-	public $bbcs_captcha_mode       = 1;
+	public $bbcs_captcha_mode       = 8;
 	public $bbcs_captcha_wait       = 30;
 	public $bbcs_honeypot_enabled   = 0;
 	public $bbcs_cors_strict_headers    = 0;
@@ -95,6 +95,10 @@ class BotBlockerSettings
 	public $bbcs_ability_get_edge_evidence = 0;
 	public $bbcs_ability_explain_ban_decision = 0;
 	public $bbcs_ability_remove_edge_trust = 0;
+	public $bbcs_ability_install_addon = 0;
+	public $bbcs_ability_list_addon_catalog = 0;
+	public $bbcs_ability_set_addon_state = 0;
+	public $bbcs_ability_delete_addon = 0;
 	public $bbcs_ddos_resilience    = 0;
 	public $bbcs_edge_autotrust     = 1;
 
@@ -145,9 +149,10 @@ class BotBlockerSettings
 	public $payment_bypass_log		= 1;
 	public $payment_strict_method	= 0;
 	public $payment_keep_ip_rules	= 0;
+	public $payment_endpoint_only	= 0;
 
 	public $cache_ui_data     = 0;
-	public $cache_ui_duration = 3600;
+	public $cache_ui_duration = 1800;
 	public $check             = 0;
 	public $check_get_ref     = 0;
 

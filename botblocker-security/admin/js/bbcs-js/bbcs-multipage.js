@@ -17,7 +17,7 @@ jQuery(function ($) {
   var triggerBlinkHighlight = (window.BBCS_Helpers && window.BBCS_Helpers.triggerBlinkHighlight) || function () {};
   var checkUrlFocusAndJump  = (window.BBCS_Helpers && window.BBCS_Helpers.checkUrlFocusAndJump)  || function () {};
 
-  $doc.on('ready bbcs:tab-changed', function () {
+  $doc.on('bbcs:tab-changed', function () {
     checkUrlFocusAndJump();
   });
   $(window).on('hashchange', function () {
@@ -59,10 +59,20 @@ jQuery(function ($) {
     if (!$match.length) return;
     $tabs.removeClass('is-active').attr('aria-selected', 'false');
     $match.addClass('is-active').attr('aria-selected', 'true');
-    $scope.find('.bbcs-tabpanel').attr('hidden', true)
+    $scope.find('.bbcs-tabpanel').prop('hidden', true)
       .attr('aria-hidden', 'true')
-      .filter('[data-tabpanel="' + tab + '"]').removeAttr('hidden')
+      .filter('[data-tabpanel="' + tab + '"]').prop('hidden', false)
       .removeAttr('aria-hidden');
+    var strip = $match.closest('.bbcs-tabs')[0];
+    if (strip) {
+      var stripBounds = strip.getBoundingClientRect();
+      var tabBounds = $match[0].getBoundingClientRect();
+      if (tabBounds.left < stripBounds.left) {
+        strip.scrollLeft += tabBounds.left - stripBounds.left;
+      } else if (tabBounds.right > stripBounds.right) {
+        strip.scrollLeft += tabBounds.right - stripBounds.right;
+      }
+    }
     $doc.trigger('bbcs:tab-changed', { tab: tab, $scope: $scope });
   }
 
@@ -257,6 +267,10 @@ jQuery(function ($) {
       setToggleState($t, newVal === 1);
     } else if (action === 'bbcs_switch_ui_cache_in_db') {
       data.cache_ui_data = newVal;
+      setToggleState($t, newVal === 1);
+    } else if (action === 'bbcs_switch_protection_setting') {
+      data.setting = setting;
+      data.value = newVal;
       setToggleState($t, newVal === 1);
     } else {
       // Fallback for unknown actions - just visual toggle.
@@ -571,13 +585,13 @@ jQuery(function ($) {
   }
   function openPalette() {
     pal.sel = 0;
-    $('#bbcs-palette').removeAttr('hidden');
+    $('#bbcs-palette').prop('hidden', false);
     $('#bbcs-pal-input').val('');
     buildPalette('');
     $('#bbcs-pal-input').trigger('focus');
   }
-  function closePalette() { $('#bbcs-palette').attr('hidden', true); }
-  function palOpen() { return !$('#bbcs-palette').attr('hidden'); }
+  function closePalette() { $('#bbcs-palette').prop('hidden', true); }
+  function palOpen() { return !$('#bbcs-palette').prop('hidden'); }
 
   $doc.on('click', '#bbcs-search',     openPalette);
   $doc.on('click', '#bbcs-search-mob', openPalette);
@@ -630,23 +644,23 @@ jQuery(function ($) {
     var $menu = $trigger.siblings('.bbcs-drop-menu');
     if (!$menu.length) $menu = $trigger.closest('.bbcs-drop').find('.bbcs-drop-menu').first();
     if (!$menu.length) return;
-    var isHidden = $menu.attr('hidden') !== undefined;
-    $('.bbcs-drop-menu').not($menu).attr('hidden', true);
+    var isHidden = !!$menu.prop('hidden');
+    $('.bbcs-drop-menu').not($menu).prop('hidden', true);
     $('.bbcs-drop-trigger').not($trigger).attr('aria-expanded', 'false');
     if (isHidden) {
-      $menu.removeAttr('hidden');
+      $menu.prop('hidden', false);
       $trigger.attr('aria-expanded', 'true');
     } else {
-      $menu.attr('hidden', true);
+      $menu.prop('hidden', true);
       $trigger.attr('aria-expanded', 'false');
     }
   });
   $doc.on('click', function () {
-    $('.bbcs-drop-menu').attr('hidden', true);
+    $('.bbcs-drop-menu').prop('hidden', true);
   });
   $doc.on('click', '.bbcs-drop-item', function () {
     var $item = $(this);
-    $item.closest('.bbcs-drop-menu').attr('hidden', true);
+    $item.closest('.bbcs-drop-menu').prop('hidden', true);
 
     /* Language switcher: if the item has a data-lang attribute, set cookie and reload. */
     var lang = $item.data('lang');
@@ -658,7 +672,7 @@ jQuery(function ($) {
     }
   });
   $doc.on('keydown', function (e) {
-    if (e.key === 'Escape') $('.bbcs-drop-menu').attr('hidden', true);
+    if (e.key === 'Escape') $('.bbcs-drop-menu').prop('hidden', true);
   });
 
   /* ── 10. Cron task buttons ── */

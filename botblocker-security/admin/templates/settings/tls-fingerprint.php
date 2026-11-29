@@ -49,6 +49,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive) use 
                     ->withItems( static function () use ( $data ): void {
                         TextInput::make()
                             ->withName( 'tls_fingerprint_header_ja3' )
+                            ->withInputClass( 'bbcs-ltr' )
                             ->withValue( (string) $data->get( 'tls_fingerprint_header_ja3', 'X-TLS-JA3' ) )
                             ->withLabel( __( 'JA3 Header Name', 'botblocker-security' ) )
                             ->withTooltip( __( 'HTTP header name for JA3 fingerprint. Default: X-TLS-JA3. Cloudflare sends Cf-JA3-Fingerprint automatically.', 'botblocker-security' ) )
@@ -58,6 +59,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive) use 
 
                         TextInput::make()
                             ->withName( 'tls_fingerprint_header_ja4' )
+                            ->withInputClass( 'bbcs-ltr' )
                             ->withValue( (string) $data->get( 'tls_fingerprint_header_ja4', 'X-TLS-JA4' ) )
                             ->withLabel( __( 'JA4 Header Name', 'botblocker-security' ) )
                             ->withTooltip( __( 'HTTP header name for JA4 fingerprint. Default: X-TLS-JA4.', 'botblocker-security' ) )
@@ -101,6 +103,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive) use 
                     ->withItems( static function () use ( $data ): void {
                         TextInput::make()
                             ->withName( 'tls_fingerprint_trusted_proxy' )
+                            ->withInputClass( 'bbcs-ltr' )
                             ->withValue( (string) $data->get( 'tls_fingerprint_trusted_proxy', '' ) )
                             ->withPlaceholder( __( 'e.g. 173.245.48.0/20', 'botblocker-security' ) )
                             ->withLabel( __( 'Trusted Proxy IP/CIDR', 'botblocker-security' ) )
@@ -118,12 +121,12 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive) use 
                         <div class="bbcs-field" id="bbcs_current_ja3" data-anchor="current_ja3">
                             <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
                             <div class="bbcs-field-label"><span><?php esc_html_e( 'Current JA3', 'botblocker-security' ); ?></span><?php echo Base::tooltip( __( 'Current JA3 fingerprint received from your web server or Cloudflare.', 'botblocker-security' ) ); ?></div>
-                            <div class="bbcs-field-box"><input type="text" class="bbcs-input" name="current_ja3" readonly value="<?php echo esc_attr( $ja3 ); ?>"></div>
+                            <div class="bbcs-field-box"><input type="text" class="bbcs-input bbcs-ltr" name="current_ja3" readonly value="<?php echo esc_attr( $ja3 ); ?>"></div>
                         </div>
                         <div class="bbcs-field" id="bbcs_current_ja4" data-anchor="current_ja4">
                             <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
                             <div class="bbcs-field-label"><span><?php esc_html_e( 'Current JA4', 'botblocker-security' ); ?></span><?php echo Base::tooltip( __( 'Current JA4 fingerprint received from your web server.', 'botblocker-security' ) ); ?></div>
-                            <div class="bbcs-field-box"><input type="text" class="bbcs-input" name="current_ja4" readonly value="<?php echo esc_attr( $ja4 ); ?>"></div>
+                            <div class="bbcs-field-box"><input type="text" class="bbcs-input bbcs-ltr" name="current_ja4" readonly value="<?php echo esc_attr( $ja4 ); ?>"></div>
                         </div>
                         <?php
                     } )
@@ -156,7 +159,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive) use 
         <div class="bbcs-modal bbcs-modal--wide">
             <div class="bbcs-modal-header">
                 <div class="bbcs-modal-title">
-                    <svg class="bbcs-ico bbcs-ico--sm" style="margin-right:var(--bbcs-sp-1);"><use href="#bbcs-i-doc"></use></svg>
+                    <svg class="bbcs-ico bbcs-ico--sm" style="margin-inline-end:var(--bbcs-sp-1);"><use href="#bbcs-i-doc"></use></svg>
                     <?php esc_html_e( 'TLS-FINGERPRINTING.md', 'botblocker-security' ); ?>
                 </div>
                 <button type="button" class="bbcs-modal-close" data-modal-close>

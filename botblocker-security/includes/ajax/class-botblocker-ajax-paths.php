@@ -30,7 +30,7 @@ class BotBlockerAjaxPaths {
 		global $wpdb;
 
 		$start  = isset( $_POST['start'] ) ? absint( wp_unslash( $_POST['start'] ) ) : 0;
-		$length = isset( $_POST['length'] ) ? absint( wp_unslash( $_POST['length'] ) ) : 10;
+		$length = isset( $_POST['length'] ) ? min( absint( wp_unslash( $_POST['length'] ) ), 500 ) : 10;
 		$draw   = isset( $_POST['draw'] ) ? absint( wp_unslash( $_POST['draw'] ) ) : 0;
 
 		$search_raw = isset( $_POST['search']['value'] ) ? sanitize_text_field( wp_unslash( $_POST['search']['value'] ) ) : '';
@@ -589,7 +589,15 @@ class BotBlockerAjaxPaths {
 			$imported = 0;
 			$skipped  = 0;
 			foreach ( $paths as $path ) {
+				if ( ! is_array( $path ) || ! isset( $path['search'] ) || ! is_string( $path['search'] ) || ! isset( $path['rule'] ) || ! is_string( $path['rule'] ) ) {
+					++$skipped;
+					continue;
+				}
 				$search = sanitize_textarea_field( $path['search'] );
+				if ( trim( $search ) === '' || trim( $path['rule'] ) === '' ) {
+					++$skipped;
+					continue;
+				}
 				// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
 	            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$existing = $wpdb->get_var(
@@ -601,11 +609,11 @@ class BotBlockerAjaxPaths {
 
 				if ( $existing == 0 ) {
 					$data = array(
-						'priority' => intval( $path['priority'] ),
+						'priority' => isset( $path['priority'] ) ? intval( $path['priority'] ) : 50,
 						'search'   => $search,
 						'rule'     => sanitize_text_field( $path['rule'] ),
-						'comment'  => sanitize_textarea_field( $path['comment'] ),
-						'disable'  => intval( $path['disable'] ),
+						'comment'  => isset( $path['comment'] ) ? sanitize_textarea_field( $path['comment'] ) : '',
+						'disable'  => isset( $path['disable'] ) ? intval( $path['disable'] ) : 0,
 					);
 					// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
 	                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCaching

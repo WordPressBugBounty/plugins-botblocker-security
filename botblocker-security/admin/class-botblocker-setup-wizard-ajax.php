@@ -135,59 +135,6 @@ trait BotBlocker_SetupWizardAjaxTrait {
 		wp_send_json_success( array( 'ux_mode' => $ux_mode ) );
 	}
 
-	public function ajax_save_recaptcha(): void {
-		check_ajax_referer( 'bbcs-wizard-admin-nonce', 'nonce' );
-
-		if ( ! current_user_can( BotBlockerMultisite::canManage() ) ) {
-			wp_send_json_error( __( 'No permission.', 'botblocker-security' ) );
-		}
-
-		$provider = isset( $_POST['provider'] ) ? sanitize_text_field( wp_unslash( $_POST['provider'] ) ) : 'none';
-		if ( ! in_array( $provider, array( 'none', 'v2', 'v3' ), true ) ) {
-			wp_send_json_error( __( 'Invalid Google reCAPTCHA provider.', 'botblocker-security' ) );
-		}
-
-		$values = array(
-			'recaptcha_key2'          => isset( $_POST['recaptcha_key2'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_key2'] ) ) : '',
-			'recaptcha_secret2'       => isset( $_POST['recaptcha_secret2'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_secret2'] ) ) : '',
-			'recaptcha_key3'          => isset( $_POST['recaptcha_key3'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_key3'] ) ) : '',
-			'recaptcha_secret3'       => isset( $_POST['recaptcha_secret3'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_secret3'] ) ) : '',
-			'recaptcha_tresshold'     => isset( $_POST['recaptcha_tresshold'] ) ? (string) max( 0.1, min( 1.0, round( (float) sanitize_text_field( wp_unslash( $_POST['recaptcha_tresshold'] ) ), 1 ) ) ) : '0.5',
-			'recaptcha_v3_ipv6_block' => $provider === 'v3' && ! empty( $_POST['recaptcha_v3_ipv6_block'] ) ? '1' : '0',
-		);
-
-		if ( $provider === 'v2' && ( $values['recaptcha_key2'] === '' || $values['recaptcha_secret2'] === '' ) ) {
-			wp_send_json_error( __( 'Enter both Google reCAPTCHA v2 keys or choose Skip Google reCAPTCHA.', 'botblocker-security' ) );
-		}
-
-		$enable_v3 = $provider === 'v3' && ! empty( $_POST['recaptcha_check'] );
-		if ( $enable_v3 && ( $values['recaptcha_key3'] === '' || $values['recaptcha_secret3'] === '' ) ) {
-			wp_send_json_error( __( 'Enter both Google reCAPTCHA v3 keys before enabling protection.', 'botblocker-security' ) );
-		}
-		$values['recaptcha_check'] = $enable_v3 ? '1' : '0';
-
-		global $wpdb;
-		foreach ( $values as $key => $value ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->replace(
-				$wpdb->bbcs_settings,
-				array(
-					'key'   => $key,
-					'value' => $value,
-				),
-				array( '%s', '%s' )
-			);
-		}
-
-		if ( class_exists( 'BotBlockerFileRenderer' ) ) {
-			BotBlockerFileRenderer::generateSettingsFile();
-		}
-		BotBlockerCache::flush();
-		BotBlockerCache::resetHealthTransients();
-
-		wp_send_json_success( array( 'provider' => $provider, 'recaptcha_check' => $values['recaptcha_check'] ) );
-	}
-
 	public function ajax_save_captcha(): void {
 		check_ajax_referer( 'bbcs-wizard-admin-nonce', 'nonce' );
 
@@ -213,35 +160,56 @@ trait BotBlocker_SetupWizardAjaxTrait {
 			wp_send_json_error( __( 'CAPTCHA provider keys are not configured.', 'botblocker-security' ) );
 		}
 
-		// reCAPTCHA v2 modes require configured Site/Secret keys.
+		$values = array(
+			'bbcs_captcha_mode'       => (string) $captcha_mode,
+			'recaptcha_key3'          => isset( $_POST['recaptcha_key3'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_key3'] ) ) : '',
+			'recaptcha_secret3'       => isset( $_POST['recaptcha_secret3'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_secret3'] ) ) : '',
+			'recaptcha_tresshold'     => isset( $_POST['recaptcha_tresshold'] ) ? (string) max( 0.1, min( 1.0, round( (float) sanitize_text_field( wp_unslash( $_POST['recaptcha_tresshold'] ) ), 1 ) ) ) : '0.5',
+			'recaptcha_check'         => ! empty( $_POST['recaptcha_check'] ) ? '1' : '0',
+			'recaptcha_v3_ipv6_block' => ! empty( $_POST['recaptcha_v3_ipv6_block'] ) ? '1' : '0',
+		);
+
 		$recaptcha_v2_modes = array( BOTBLOCKER_CAPTCHA_MODE_RECAPTCHA_V2_BUTTON, BOTBLOCKER_CAPTCHA_MODE_RECAPTCHA_V2 );
 		if ( in_array( $captcha_mode, $recaptcha_v2_modes, true ) ) {
-			$has_recaptcha_v2 = ! empty( BotBlocker::getInstance()->settings->recaptcha_key2 )
-				&& ! empty( BotBlocker::getInstance()->settings->recaptcha_secret2 );
-			if ( ! $has_recaptcha_v2 ) {
-				wp_send_json_error( __( 'reCaptcha v2 keys are not configured. Configure them in Integrations first.', 'botblocker-security' ) );
+			$values['recaptcha_key2']    = isset( $_POST['recaptcha_key2'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_key2'] ) ) : '';
+			$values['recaptcha_secret2'] = isset( $_POST['recaptcha_secret2'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_secret2'] ) ) : '';
+			if ( '' === $values['recaptcha_key2'] || '' === $values['recaptcha_secret2'] ) {
+				wp_send_json_error( __( 'Enter both Google reCAPTCHA v2 keys.', 'botblocker-security' ) );
 			}
 		}
 
-		// Save CAPTCHA mode to settings
-		global $wpdb;
-		// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->replace(
-			$wpdb->bbcs_settings,
-			array(
-				'key'   => 'bbcs_captcha_mode',
-				'value' => (string) $captcha_mode,
-			),
-			array( '%s', '%s' )
-		);
+		if ( '1' === $values['recaptcha_check'] && ( '' === $values['recaptcha_key3'] || '' === $values['recaptcha_secret3'] ) ) {
+			wp_send_json_error( __( 'Enter both Google reCAPTCHA v3 keys before enabling it.', 'botblocker-security' ) );
+		}
+		if ( '0' === $values['recaptcha_check'] ) {
+			$values['recaptcha_v3_ipv6_block'] = '0';
+		}
 
-		// Regenerate settings file
+		global $wpdb;
+		foreach ( $values as $key => $value ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->replace(
+				$wpdb->bbcs_settings,
+				array(
+					'key'   => $key,
+					'value' => $value,
+				),
+				array( '%s', '%s' )
+			);
+		}
+
 		if ( class_exists( 'BotBlockerFileRenderer' ) ) {
 			BotBlockerFileRenderer::generateSettingsFile();
 		}
+		BotBlockerCache::flush();
+		BotBlockerCache::resetHealthTransients();
 
-		wp_send_json_success( array( 'captcha_mode' => $captcha_mode ) );
+		wp_send_json_success(
+			array(
+				'captcha_mode'    => $captcha_mode,
+				'recaptcha_check' => $values['recaptcha_check'],
+			)
+		);
 	}
 
 	public function ajax_save_init_mode(): void {
@@ -565,49 +533,34 @@ trait BotBlocker_SetupWizardAjaxTrait {
 			wp_send_json_error( __( 'No permission.', 'botblocker-security' ) );
 		}
 
-		$tests = array(
+		$user_id = get_current_user_id();
+		$pages   = array(
 			'homepage' => home_url( '/' ),
 			'login'    => wp_login_url(),
-			'rest'     => rest_url( 'wp/v2/' ),
+			'rest'     => rest_url(),
 		);
 
-		$args = array(
-			'timeout'    => 15,
-			'user-agent' => BotBlockerMultisite::getCurrentUserAgent(),
-		);
-
-		$results = array();
-		foreach ( $tests as $name => $url ) {
-			$response = wp_remote_get( $url, $args );
-			if ( is_wp_error( $response ) && stripos( $response->get_error_message(), 'ssl' ) !== false ) {
-				$response = wp_remote_get( $url, array_merge( $args, array( 'sslverify' => false ) ) );
-			}
-			if ( is_wp_error( $response ) ) {
-				$results[ $name ] = array(
-					'status'  => 'error',
-					'message' => $response->get_error_message(),
-				);
-				continue;
-			}
-			$code = (int) wp_remote_retrieve_response_code( $response );
-			if ( $code >= 200 && $code < 400 ) {
-				$results[ $name ] = array(
-					'status'  => 'ok',
-					'message' => '',
-				);
-			} else {
-				$results[ $name ] = array(
-					'status'  => 'error',
-					'message' => sprintf( 'HTTP %d', $code ),
-				);
-			}
+		$tests = array();
+		foreach ( $pages as $name => $url ) {
+			$token          = BotBlockerSelfTest::issue( $user_id );
+			$tests[ $name ] = array(
+				'token' => $token,
+				'url'   => add_query_arg( BotBlockerSelfTest::PARAM, $token, $url ),
+			);
 		}
 
-		$results['admin'] = array(
-			'status'  => 'ok',
-			'message' => '',
+		$tests['rest']['skip_url'] = BotBlockerSelfTest::issueSkip( rest_url() );
+
+		$tests['admin'] = array(
+			'token' => '',
+			'url'   => admin_url( '/' ),
 		);
 
-		wp_send_json_success( $results );
+		wp_send_json_success(
+			array(
+				'tests'        => $tests,
+				'status_nonce' => wp_create_nonce( BotBlockerSelfTest::NONCE_ACTION ),
+			)
+		);
 	}
 }

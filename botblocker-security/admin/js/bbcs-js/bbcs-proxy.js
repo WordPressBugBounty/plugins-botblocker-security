@@ -275,7 +275,7 @@
         reader.readAsText(file);
     }
 
-    $(document).ready(function () {
+    $(function () {
         initializeProxyTable();
         $('a[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
             var targetTab = $(e.target).attr("href");

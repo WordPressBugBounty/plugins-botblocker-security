@@ -279,7 +279,7 @@
         return geoTable;
     }
 
-    $(document).ready(function () {
+    $(function () {
         $(document).on('bbcs:tab-changed', function (e, data) {
             if (data.tab === 'GEO') {
                 var sameTab = (lastGeoUITab === data.tab);

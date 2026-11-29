@@ -35,10 +35,10 @@ return static function ( Botblocker_NotificationsViewModel $card ): void {
 					<?php endif; ?>
 				</span>
 				<?php if ( '' !== $row->link ) : ?>
-				<a class="<?php echo esc_attr( $link_class ); ?> bbcs-fs-2xs" href="<?php echo esc_url( $row->link ); ?>"><?php echo esc_html( $row->link_text ); ?> →</a>
+				<a class="<?php echo esc_attr( $link_class ); ?> bbcs-fs-2xs" href="<?php echo esc_url( $row->link ); ?>"><?php echo esc_html( $row->link_text ); ?> <span class="bbcs-arrow" aria-hidden="true">→</span></a>
 				<?php endif; ?>
 				<?php if ( '' !== $row->extra_link ) : ?>
-				<a class="<?php echo esc_attr( $link_class ); ?> bbcs-fs-2xs" href="<?php echo esc_url( $row->extra_link ); ?>"><?php echo esc_html( $row->extra_link_text ); ?> →</a>
+				<a class="<?php echo esc_attr( $link_class ); ?> bbcs-fs-2xs" href="<?php echo esc_url( $row->extra_link ); ?>"><?php echo esc_html( $row->extra_link_text ); ?> <span class="bbcs-arrow" aria-hidden="true">→</span></a>
 				<?php endif; ?>
 			</div>
 		<?php endforeach; ?>

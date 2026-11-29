@@ -17,24 +17,13 @@ class BotBlockerNews {
 			}
 		}
 
-		$attempt      = 0;
-		$max_attempts = 3;
-		$rss          = null;
-
-		while ( $attempt < $max_attempts ) {
-			$rss = fetch_feed( BOTBLOCKER_FEED_URL );
-			if ( ! is_wp_error( $rss ) ) {
-				break;
-			}
-			++$attempt;
-			sleep( 1 );
-		}
+		$rss = fetch_feed( BOTBLOCKER_FEED_URL );
 
 		if ( is_wp_error( $rss ) ) {
 			$error = $rss->get_error_message();
 			if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-				error_log( 'BBCS News RSS error after ' . $max_attempts . ' attempts: ' . $error );
+				error_log( 'BBCS News RSS error: ' . $error );
 			}
 			return array();
 		}

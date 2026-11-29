@@ -275,7 +275,7 @@ class BotBlockerHealthShortcodes {
 		$html .= '</div>';
 
 		if ( $cacheEnabled ) {
-			set_transient( $cacheKey, $html, isset( $settings->cache_ui_duration ) ? (int) $settings->cache_ui_duration : 300 );
+			set_transient( $cacheKey, $html, isset( $settings->cache_ui_duration ) ? (int) $settings->cache_ui_duration : 1800 );
 		}
 
 		return $html;

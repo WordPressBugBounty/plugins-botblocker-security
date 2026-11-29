@@ -9,6 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class Botblocker_StatusToggles {
 	/** @var int */
+	public $rate_limit_checked;
+	/** @var int */
+	public $brute_force_checked;
+	/** @var int */
 	public $early_init_checked;
 	/** @var bool */
 	public $early_init_available;

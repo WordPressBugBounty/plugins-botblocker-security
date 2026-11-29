@@ -15,12 +15,14 @@
     }
     var className = CSS_MAP[type] || 'toast-error';
     var el = document.querySelector('.bbcs-app') || document.body;
+    var isRtl = document.documentElement.getAttribute('dir') === 'rtl' || document.body.classList.contains('rtl');
     Toastify({
       text: message,
       duration: 6000,
       close: true,
       gravity: 'top',
-      position: 'right',
+      position: isRtl ? 'left' : 'right',
+      rtl: isRtl,
       offset: { y: 65 },
       className: className,
       selector: el,

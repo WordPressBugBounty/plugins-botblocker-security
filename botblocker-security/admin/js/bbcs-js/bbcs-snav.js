@@ -88,12 +88,12 @@
         var $panel = $page.find('[data-tabpanel="' + tabId + '"]');
         if ($panel.length) {
           if (simple) {
-            $panel.attr('hidden', true).attr('aria-hidden', 'true');
+            $panel.prop('hidden', true).attr('aria-hidden', 'true');
           } else {
             if (tabId === activeTabId) {
-              $panel.removeAttr('hidden').removeAttr('aria-hidden');
+              $panel.prop('hidden', false).removeAttr('aria-hidden');
             } else {
-              $panel.attr('hidden', true).attr('aria-hidden', 'true');
+              $panel.prop('hidden', true).attr('aria-hidden', 'true');
             }
           }
         }
@@ -294,8 +294,8 @@
 
       var $panel = $page.find('[data-tabpanel="' + tabId + '"]');
       if ($panel.length) {
-        $page.find('.bbcs-tabpanel').attr('hidden', true).attr('aria-hidden', 'true');
-        $panel.removeAttr('hidden').removeAttr('aria-hidden');
+        $page.find('.bbcs-tabpanel').prop('hidden', true).attr('aria-hidden', 'true');
+        $panel.prop('hidden', false).removeAttr('aria-hidden');
       }
 
       var slug = tabId.replace(/\s+/g, '-').replace(/_/g, '-').toLowerCase();
@@ -402,7 +402,8 @@
     }
 
     $search.on('input', function () {
-      var q = $.trim($(this).val()).toLowerCase();
+      var value = $(this).val();
+      var q = String(value == null ? '' : value).trim().toLowerCase();
 
       if (!q) {
         /* ── Empty search: restore everything ── */
@@ -479,7 +480,7 @@
 
     /* ── Clear search button (X) ── */
     $clearBtn.on('click', function () {
-      $search.val('').trigger('input').focus();
+      $search.val('').trigger('input').trigger('focus');
     });
 
     /* ══════════════════════════════════════════

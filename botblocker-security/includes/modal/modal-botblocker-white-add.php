@@ -48,7 +48,7 @@ use BotBlocker\Component\Base;
 									<span class="bbcs-label-input"><?php esc_html_e( 'Search', 'botblocker-security' ); ?></span><?php echo Base::help( __( 'User-Agent substring identifying the bot', 'botblocker-security' ), BotBlockerDocs::url( 'trusted-bots-search' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
 								</div>
 								<div class="bbcs_text_input_inner">
-									<input type="text" class="bbcs_text_input_input" id="search" name="search" required>
+									<input type="text" class="bbcs_text_input_input bbcs-ltr" id="search" name="search" required>
 								</div>
 							</div>
 						</div>
@@ -58,7 +58,7 @@ use BotBlocker\Component\Base;
 									<span class="bbcs-label-input"><?php esc_html_e( 'Data', 'botblocker-security' ); ?></span><?php echo Base::help( __( 'Allowed hostnames / domains (space separated)', 'botblocker-security' ), BotBlockerDocs::url( 'trusted-bots-data' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
 								</div>
 								<div class="bbcs_text_input_inner">
-									<textarea class="bbcs_text_input_input" id="data" name="data" rows="3" required></textarea>
+									<textarea class="bbcs_text_input_input bbcs-ltr" id="data" name="data" rows="3" required></textarea>
 								</div>
 							</div>
 						</div>

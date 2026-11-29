@@ -28,6 +28,12 @@ class BotBlockerAjaxIpv4Rules {
 	}
 
 	protected static function decodeImportedIpField( $value ) {
+		if ( is_int( $value ) || ( is_string( $value ) && is_numeric( $value ) ) ) {
+			return intval( $value );
+		}
+		if ( is_string( $value ) && filter_var( $value, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) !== false ) {
+			return BotBlockerIp::toNumeric( $value );
+		}
 		return intval( $value );
 	}
 }

@@ -49,7 +49,7 @@ use BotBlocker\Component\Base;
 									<span class="bbcs-label-input"><?php esc_html_e( 'ASN Number', 'botblocker-security' ); ?></span><?php echo Base::help( __( 'Autonomous System Number', 'botblocker-security' ), BotBlockerDocs::url( 'asn-number' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
 								</div>
 								<div class="bbcs_text_input_inner">
-									<input type="text" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" class="bbcs_text_input_input" id="editAsnNum" name="asnum" required>
+									<input type="text" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" class="bbcs_text_input_input bbcs-ltr" id="editAsnNum" name="asnum" required>
 								</div>
 							</div>
 						</div>

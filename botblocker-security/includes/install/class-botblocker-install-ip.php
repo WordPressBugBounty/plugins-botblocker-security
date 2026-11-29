@@ -47,10 +47,12 @@ class BotBlockerInstallIp {
 			$ipv6 = self::getServerIPv6();
 			global $wpdb;
 			if ( $ipv4 ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$wpdb->delete( $wpdb->bbcs_ipv4rules, array( 'readonly' => 1, 'comment' => self::PUBLIC_IPV4_LABEL ) );
 				self::addIPv4Rule( $ipv4, self::PUBLIC_IPV4_LABEL );
 			}
 			if ( $ipv6 ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$wpdb->delete( $wpdb->bbcs_ipv6rules, array( 'readonly' => 1, 'comment' => self::PUBLIC_IPV6_LABEL ) );
 				self::addIPv6Rule( $ipv6, self::PUBLIC_IPV6_LABEL );
 			}
@@ -314,7 +316,9 @@ class BotBlockerInstallIp {
 		}
 		global $wpdb;
 		$marker = '%' . $wpdb->esc_like( self::SERVER_POOL_MARKER ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query( $wpdb->prepare( "DELETE FROM `{$wpdb->bbcs_ipv4rules}` WHERE readonly = 1 AND comment LIKE %s", $marker ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query( $wpdb->prepare( "DELETE FROM `{$wpdb->bbcs_ipv6rules}` WHERE readonly = 1 AND comment LIKE %s", $marker ) );
 
 		foreach ( $valid as $ip ) {

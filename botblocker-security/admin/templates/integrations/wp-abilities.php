@@ -89,6 +89,7 @@ return static function (Botblocker_IntegrationsViewModel $data, bool $isActive):
 							'bbcs_ability_get_health_score'        => array( __( 'Get health score', 'botblocker-security' ), __( 'botblocker/get-health-score — health score and the state of every scored protection item.', 'botblocker-security' ) ),
 							'bbcs_ability_get_protection_snapshot' => array( __( 'Get protection snapshot', 'botblocker-security' ), __( 'botblocker/get-protection-snapshot — protection state, secure mode, CAPTCHA mode, preset and layers.', 'botblocker-security' ) ),
 							'bbcs_ability_get_addons_status'       => array( __( 'Get add-ons status', 'botblocker-security' ), __( 'botblocker/get-addons-status — installed add-ons with activation and compatibility state.', 'botblocker-security' ) ),
+							'bbcs_ability_list_addon_catalog'     => array( __( 'List the add-on catalog', 'botblocker-security' ), __( 'botblocker/list-addon-catalog — catalog slugs, versions, compatibility and update state; read-only.', 'botblocker-security' ) ),
 							'bbcs_ability_get_license_status'      => array( __( 'Get license status', 'botblocker-security' ), __( 'botblocker/get-license-status — license state without the key or secret.', 'botblocker-security' ) ),
 							'bbcs_ability_get_capabilities'        => array( __( 'Get capabilities', 'botblocker-security' ), __( 'botblocker/get-capabilities — feature map, add-on features and protection gates.', 'botblocker-security' ) ),
 							'bbcs_ability_validate_config'         => array( __( 'Validate configuration', 'botblocker-security' ), __( 'botblocker/validate-config — read-only configuration checks.', 'botblocker-security' ) ),
@@ -157,6 +158,9 @@ return static function (Botblocker_IntegrationsViewModel $data, bool $isActive):
 							'bbcs_ability_clear_test_rules'      => array( __( 'Clear seeded test rules', 'botblocker-security' ), __( 'botblocker/clear-test-rules — deletes only bbcs-harness: rules. Requires confirm "CLEAR".', 'botblocker-security' ) ),
 							'bbcs_ability_set_setting'           => array( __( 'Change a switch setting', 'botblocker-security' ), __( 'botblocker/set-setting — turns one boolean protection switch on or off through the settings save path. Requires confirm "SET".', 'botblocker-security' ) ),
 							'bbcs_ability_load_license_from_cloud' => array( __( 'Load license from cloud', 'botblocker-security' ), __( 'botblocker/load-license-from-cloud — asks the license server to push the license to this site. Requires confirm "LOAD".', 'botblocker-security' ) ),
+							'bbcs_ability_install_addon'         => array( __( 'Install or update an add-on', 'botblocker-security' ), __( 'botblocker/install-addon — downloads and installs an add-on package from the catalog by slug. PRO only, requires confirm "INSTALL".', 'botblocker-security' ) ),
+							'bbcs_ability_set_addon_state'       => array( __( 'Enable or disable an add-on', 'botblocker-security' ), __( 'botblocker/set-addon-state — activates or deactivates an installed add-on through the lifecycle path. Requires confirm "ENABLE" or "DISABLE".', 'botblocker-security' ) ),
+							'bbcs_ability_delete_addon'          => array( __( 'Delete an installed add-on', 'botblocker-security' ), __( 'botblocker/delete-addon — deactivates and removes an add-on folder. Requires confirm "DELETE"; run dry_run first.', 'botblocker-security' ) ),
 						);
 						foreach ( $bbcs_extra_manage as $bbcs_key => $bbcs_meta ) :
 							?>
@@ -189,11 +193,13 @@ return static function (Botblocker_IntegrationsViewModel $data, bool $isActive):
 						<div class="bbcs-setgroup-head"><?php esc_html_e('Add-on abilities', 'botblocker-security'); ?></div>
 						<?php foreach ($data->wp_abilities_addon_groups as $bbcs_group) : ?>
 							<?php $bbcs_master_on = $data->is_checked('bbcs_wp_abilities_enabled', '1'); ?>
-							<div class="bbcs-option bbcs-hoverbg" data-bbcs-addon-ability-group="<?php echo esc_attr((string) $bbcs_group['slug']); ?>">
-								<span class="bbcs-option-label"><?php echo esc_html((string) $bbcs_group['name']); ?></span>
-								<?php if (! empty($bbcs_group['settings_url'])) : ?>
-									<a href="<?php echo esc_url((string) $bbcs_group['settings_url']); ?>"><?php esc_html_e('Open add-on settings', 'botblocker-security'); ?></a>
-								<?php endif; ?>
+							<div class="bbcs-option bbcs-hoverbg bbcs-ability-group" data-bbcs-addon-ability-group="<?php echo esc_attr((string) $bbcs_group['slug']); ?>">
+								<div class="bbcs-ability-group-head">
+									<span class="bbcs-option-label"><?php echo esc_html((string) $bbcs_group['name']); ?></span>
+									<?php if (! empty($bbcs_group['settings_url'])) : ?>
+										<a href="<?php echo esc_url((string) $bbcs_group['settings_url']); ?>" class="bbcs-ability-group-link" title="<?php esc_attr_e('Open add-on settings', 'botblocker-security'); ?>" aria-label="<?php esc_attr_e('Open add-on settings', 'botblocker-security'); ?>"><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-gear"></use></svg></a>
+									<?php endif; ?>
+								</div>
 								<div class="bbcs-infocol-desc">
 									<?php foreach ((array) $bbcs_group['abilities'] as $bbcs_ability) : ?>
 										<div data-bbcs-addon-ability="<?php echo esc_attr((string) $bbcs_ability['name']); ?>">

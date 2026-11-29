@@ -42,7 +42,7 @@ function bbcs_migration_2_14_0_add_proxy_shared_column(): void {
 		return;
 	}
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 	$wpdb->query( "ALTER TABLE `{$wpdb->bbcs_proxy}` ADD COLUMN `shared` TINYINT(1) NOT NULL DEFAULT 0" );
 }
 
@@ -96,7 +96,7 @@ function bbcs_migration_2_14_0_add_proxy_role_column(): void {
 		return;
 	}
 
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
 	$wpdb->query( "ALTER TABLE `{$wpdb->bbcs_proxy}` ADD COLUMN `role` VARCHAR(20) NOT NULL DEFAULT 'edge'" );
 }
 

@@ -38,7 +38,7 @@
       $saveButtons.each(function () {
         var $btn = $(this);
         if (!$btn.prev('.bbcs-unsaved-label').length) {
-          $('<span class="bbcs-unsaved-label" style="font-weight: 700;margin-right:8px;color:#dc3545;display:none;">' + (window.bbcsUnsavedLabel || 'Not saved!') + '</span>').insertBefore($btn);
+          $('<span class="bbcs-unsaved-label" style="font-weight: 700;margin-inline-end:8px;color:#dc3545;display:none;">' + (window.bbcsUnsavedLabel || 'Not saved!') + '</span>').insertBefore($btn);
         }
       });
     }

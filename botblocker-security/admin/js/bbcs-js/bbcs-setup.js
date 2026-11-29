@@ -1,7 +1,7 @@
 (function ($) {
     'use strict';
 
-    $(document).ready(function () {
+    $(function () {
         var modalEl = document.getElementById('bbcsOneClickSetupModal');
         if ($('#bbcsOpenOneClickSetup').length && modalEl) {
             $('#bbcsOpenOneClickSetup').on('click', function (e) {

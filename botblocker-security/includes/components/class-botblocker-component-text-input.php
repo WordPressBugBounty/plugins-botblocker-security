@@ -57,6 +57,9 @@ final class TextInput extends Base {
 	/** @var string Optional suffix text shown after the input (e.g. 'sec', 'hits'). */
 	private $suffix = '';
 
+	/** @var array{name: string, value: string, options: array<string, string>}|null Unit dropdown shown in place of the suffix. */
+	private $suffix_select = null;
+
 	public function withType( string $type ): self {
 		$this->input_type = $type;
 		return $this;
@@ -139,6 +142,15 @@ final class TextInput extends Base {
 		return $this;
 	}
 
+	public function withSuffixSelect( string $name, string $value, array $options ): self {
+		$this->suffix_select = array(
+			'name'    => $name,
+			'value'   => $value,
+			'options' => $options,
+		);
+		return $this;
+	}
+
 	public function render( bool $return = false ): string {
 		$html = '<div class="bbcs-field"' . $this->anchor_attr() . '>';
 
@@ -167,7 +179,16 @@ final class TextInput extends Base {
 			. ( $this->step !== '' ? ' step="' . self::escape( $this->step, 'attr' ) . '"' : '' )
 			. '>';
 
-		if ( $this->suffix !== '' ) {
+		if ( $this->suffix_select !== null ) {
+			$html .= '<select class="bbcs-field-suffix bbcs-field-suffix-select" name="' . self::escape( $this->suffix_select['name'], 'attr' ) . '"'
+				. ( $this->disabled ? ' disabled' : '' ) . '>';
+			foreach ( $this->suffix_select['options'] as $option_value => $option_label ) {
+				$html .= '<option value="' . self::escape( (string) $option_value, 'attr' ) . '"'
+					. ( (string) $option_value === $this->suffix_select['value'] ? ' selected' : '' ) . '>'
+					. self::escape( (string) $option_label ) . '</option>';
+			}
+			$html .= '</select>';
+		} elseif ( $this->suffix !== '' ) {
 			$html .= '<span class="bbcs-field-suffix">' . self::escape( $this->suffix ) . '</span>';
 		}
 

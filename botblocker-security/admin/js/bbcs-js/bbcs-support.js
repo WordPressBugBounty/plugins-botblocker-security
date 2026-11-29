@@ -1,7 +1,7 @@
 (function ($) {
     "use strict";
 
-    $(document).ready(function () {
+    $(function () {
         const $btn = $('#bbcs-support-btn');
         const $panel = $('#bbcs-support-panel');
         const $closeBtn = $('#bbcs-close-btn');

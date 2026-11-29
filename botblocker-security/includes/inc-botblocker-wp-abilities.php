@@ -696,7 +696,8 @@ if ( ! function_exists( 'bbcs_get_wp_ability_definitions' ) ) {
 
 		$extended    = function_exists( 'bbcs_get_wp_ability_extended_definitions' ) ? bbcs_get_wp_ability_extended_definitions() : array();
 		$diagnostics = function_exists( 'bbcs_get_wp_ability_diagnostics_definitions' ) ? bbcs_get_wp_ability_diagnostics_definitions() : array();
-		$all         = array_merge( $definitions, is_array( $extended ) ? $extended : array(), is_array( $diagnostics ) ? $diagnostics : array() );
+		$addons      = function_exists( 'bbcs_get_wp_ability_addon_definitions' ) ? bbcs_get_wp_ability_addon_definitions() : array();
+		$all         = array_merge( $definitions, is_array( $extended ) ? $extended : array(), is_array( $diagnostics ) ? $diagnostics : array(), is_array( $addons ) ? $addons : array() );
 
 		foreach ( $all as $bbcs_index => $bbcs_definition ) {
 			if ( is_array( $bbcs_definition ) ) {
@@ -1219,6 +1220,9 @@ if ( ! function_exists( 'bbcs_get_wp_ability_definitions' ) ) {
 			'botblocker/set-security-headers-domains' => array( 'DOMAINS' ),
 			'botblocker/run-malware-scan'             => array( 'SCAN' ),
 			'botblocker/purge-url-cache'              => array( 'PURGE' ),
+			'botblocker/install-addon'                => array( 'INSTALL' ),
+			'botblocker/set-addon-state'              => array( 'ENABLE', 'DISABLE' ),
+			'botblocker/delete-addon'                 => array( 'DELETE' ),
 		);
 	}
 
@@ -1412,9 +1416,11 @@ if ( ! function_exists( 'bbcs_get_wp_ability_definitions' ) ) {
 			'ability_self_block_requires_force'     => 409,
 			'ability_ambiguous_rule_id'             => 409,
 			'ability_mode_unavailable'              => 409,
+			'ability_incompatible'                  => 409,
 			'ability_unavailable'                   => 409,
 			'ability_rate_limited'                  => 429,
 			'ability_execution_failed'              => 500,
+			'ability_download_failed'               => 502,
 			'ability_backend_unavailable'           => 503,
 			'rest_forbidden'                        => 403,
 			'rest_not_logged_in'                    => 401,

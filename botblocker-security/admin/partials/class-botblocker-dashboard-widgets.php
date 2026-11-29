@@ -201,7 +201,7 @@ class BotBlockerDashboardWidgets {
 					</div>
 					<div class="bbcs-qr-field">
 						<label for="addIp" class="bbcs-qr-label"><i class="fa-solid fa-globe" aria-hidden="true"></i> <?php esc_html_e( 'IP / Subnet', 'botblocker-security' ); ?></label>
-						<input type="text" class="bbcs-qr-input" id="addIp" name="ip" placeholder="203.0.113.45, 2001:db8::/32, or CIDR" required>
+						<input type="text" dir="ltr" class="bbcs-qr-input" id="addIp" name="ip" placeholder="203.0.113.45, 2001:db8::/32, or CIDR" required>
 						<small class="bbcs-qr-help"><?php esc_html_e( 'Enter single IP or CIDR (e.g. 198.51.100.0/24 or 2001:db8::/32).', 'botblocker-security' ); ?></small>
 					</div>
 					<div class="bbcs-qr-field">
@@ -214,7 +214,7 @@ class BotBlockerDashboardWidgets {
 					</div>
 					<div class="bbcs-qr-field">
 						<label for="addExpires" class="bbcs-qr-label"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> <?php esc_html_e( 'Expires', 'botblocker-security' ); ?></label>
-						<input type="datetime-local" class="bbcs-qr-input" id="addExpires" name="expires" value="<?php echo esc_attr( BotBlockerCompatibility::wpDate( 'Y-m-d\TH:i', strtotime( '+1 day' ) ) ); ?>" required>
+						<input type="datetime-local" class="bbcs-qr-input" id="addExpires" name="expires" data-bbcs-expiry-default required>
 						<small class="bbcs-qr-help"><?php esc_html_e( 'When the rule should stop applying.', 'botblocker-security' ); ?></small>
 					</div>
 					<div class="bbcs-qr-field bbcs-qr-field-full">

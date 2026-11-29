@@ -349,7 +349,7 @@
               render: function (data, type, row) {
                 var $btn = $('<a>', {
                   href: '#',
-                  style: 'float:right; margin-right:-5px;',
+                  style: 'float:inline-end; margin-inline-end:-5px;',
                   class: 'bbcs-icon-button',
                   'data-cid': row.js_info.cid,
                   'data-modal': JSON.stringify(row.modal || {})
@@ -367,14 +367,14 @@
               data: "ip_info", 
               width: "100px",
               render: function (data) {
-                return "<b>" + data.ip + "</b><br><br><small>"+data.ptr+"</small>";
+                return "<b class='bbcs-ltr'>" + data.ip + "</b><br><br><small class='bbcs-ltr'>"+data.ptr+"</small>";
               },               
             },
             {
               data: "as_info",
               width: "100px",
               render: function (data) {
-                return "<b>AS" + data.asnum + "</b><br><br><small>" + data.asname + "</small>";
+                return "<b class='bbcs-ltr'>AS" + data.asnum + "</b><br><br><small class='bbcs-ltr'>" + data.asname + "</small>";
               },
             },
             { 
@@ -392,14 +392,14 @@
                 const osIconClass = getFAIconClass(data.os);
                 const browserIconClass = getFABrowserIconClass(data.br);
                 
-                return "<div class='bbcs-td-row'><span class='bbcs-device me-1'>"+ data.d +"</span> <small>" + data.os +"</small>&nbsp; <i class='fs-6 me-1 "+osIconClass+"'></i> <i class='fs-6 me-1 "+browserIconClass+"'></i></div>"+ "<br><br> <small>" + data.ua + "</small>";
+                return "<div class='bbcs-td-row'><span class='bbcs-device me-1'>"+ data.d +"</span> <small>" + data.os +"</small>&nbsp; <i class='fs-6 me-1 "+osIconClass+"'></i> <i class='fs-6 me-1 "+browserIconClass+"'></i></div>"+ "<br><br> <small class='bbcs-ltr'>" + data.ua + "</small>";
               },              
              },
             { 
               data: "p_info", 
               width: "300px",
               render: function (data) {
-                return "<span class='bbcs-sb'>" + bbcsHitsL10n.page_label + "</span><br>" + data.p + "<br><br><span class='bbcs-sb'>" + bbcsHitsL10n.referer_label + "</span><br><small>" + data.r + "</small>";
+                return "<span class='bbcs-sb'>" + bbcsHitsL10n.page_label + "</span><br><span class='bbcs-ltr'>" + data.p + "</span><br><br><span class='bbcs-sb'>" + bbcsHitsL10n.referer_label + "</span><br><small class='bbcs-ltr'>" + data.r + "</small>";
               },               
             },
             {
@@ -410,7 +410,7 @@
                   bbcsHitsL10n.display + " ( " + data.js_w +"x" +data.js_h + "x" + data.js_co + "/" + data.js_pi +")<br>" +
                   bbcsHitsL10n.web + " ( " + data.js_cw +"x" + data.js_ch +")<br>" +
                   bbcsHitsL10n.adblocker + " " + data.ad + "<br><br>"+
-                  "<small><b>" + bbcsHitsL10n.cid + "</b> " + data.cid + "</small>"                  
+                  "<small><b>" + bbcsHitsL10n.cid + "</b> <span class='bbcs-ltr'>" + data.cid + "</span></small>"                  
                 );
               },
             },
@@ -498,7 +498,7 @@
     }
   
 
-    $(document).ready(function () {
+    $(function () {
         // Permanently ban → hide date picker + fill BOTBLOCKER_EXP_INF date.
         $(document).on('change', 'select[name="rule"]', function () {
             var $expires = $(this).closest('form').find('[name="expires"]');
@@ -514,6 +514,7 @@
             } else {
                 $wrapper.show();
                 $expires.prop('required', true);
+                window.bbcsExpiry.update($expires[0]);
             }
         });
 
@@ -708,12 +709,7 @@
         }
       });
 
-      // Set expires.
-      var expiresInput = form.querySelector("#expires");
-      var now = new Date();
-      now.setDate(now.getDate() + 1);
-      var pad = function (n) { return String(n).padStart(2, "0"); };
-      expiresInput.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+      window.bbcsExpiry.prefill(form.querySelector('[name="expires"]'));
 
       modalAction(document.getElementById("AddRuleModal"), "show");
     });

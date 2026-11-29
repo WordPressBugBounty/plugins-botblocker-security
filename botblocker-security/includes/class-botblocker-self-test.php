@@ -10,14 +10,31 @@ class BotBlockerSelfTest {
 	const TTL            = 300;
 	const NONCE_ACTION   = 'bbcs_selftest_admin';
 	const TRANSIENT_BASE = 'bbcs_selftest_';
+	const SKIP_PARAM     = 'bbcs_selftest_skip';
+	const SKIP_BASE      = 'bbcs_stskip_';
 
 	private static $active = null;
 	private static $token  = '';
+	private static $skip   = null;
 
 	public static function register(): void {
 		add_action( 'wp_ajax_bbcs_selftest_start', array( self::class, 'ajaxStart' ) );
 		add_action( 'wp_ajax_bbcs_selftest_status', array( self::class, 'ajaxStatus' ) );
 		add_filter( 'show_admin_bar', array( self::class, 'hideAdminBar' ) );
+		add_filter( 'determine_current_user', array( self::class, 'asVisitor' ), 100 );
+	}
+
+	// Security-critical: a valid self-test request runs as a logged-out visitor.
+	public static function asVisitor( $user_id ) {
+		if ( self::$active === null ) {
+			self::$active = self::validFor( (int) $user_id );
+		}
+
+		if ( self::$active ) {
+			return 0;
+		}
+
+		return $user_id;
 	}
 
 	public static function hideAdminBar( $show ) {
@@ -44,34 +61,168 @@ class BotBlockerSelfTest {
 		return $token;
 	}
 
+	public static function issueSkip( string $url ): string {
+		global $wpdb;
+
+		$token = wp_generate_password( 32, false, false );
+		$path  = wp_parse_url( $url, PHP_URL_PATH );
+		$query = wp_parse_url( $url, PHP_URL_QUERY );
+		$args  = array();
+		if ( is_string( $query ) ) {
+			parse_str( $query, $args );
+		}
+
+		$route = '';
+		if ( isset( $args['rest_route'] ) && is_string( $args['rest_route'] ) ) {
+			$route = $args['rest_route'];
+		}
+
+		if ( ! is_string( $path ) || $path === '' ) {
+			$path = '/';
+		}
+
+		self::dropExpiredSkips();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- consumed by an atomic row delete, so it bypasses the options cache.
+		$wpdb->insert(
+			$wpdb->options,
+			array(
+				'option_name'  => self::SKIP_BASE . $token,
+				'option_value' => wp_json_encode(
+					array(
+						'path'    => $path,
+						'route'   => $route,
+						'expires' => time() + self::TTL,
+					)
+				),
+				'autoload'     => 'no',
+			)
+		);
+
+		return add_query_arg( self::SKIP_PARAM, $token, $url );
+	}
+
+	private static function dropExpiredSkips(): void {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- skip tokens live outside the options cache.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( self::SKIP_BASE ) . '%' ) );
+
+		foreach ( (array) $rows as $row ) {
+			$state = json_decode( (string) $row->option_value, true );
+			if ( ! is_array( $state ) || ! isset( $state['expires'] ) || (int) $state['expires'] < time() ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- skip tokens live outside the options cache.
+				$wpdb->delete( $wpdb->options, array( 'option_name' => $row->option_name ) );
+			}
+		}
+	}
+
+	// Security-critical: one plain GET to the exact issued address passes the shield, once.
+	public static function consumeSkip(): bool {
+		global $wpdb;
+
+		if ( self::$skip !== null ) {
+			return self::$skip;
+		}
+
+		self::$skip = false;
+
+		// phpcs:disable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- raw values are compared byte for byte; cleaning them would let encoded routes through.
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? wp_unslash( $_SERVER['REQUEST_METHOD'] ) : '';
+		if ( $method !== 'GET' || ! isset( $_GET[ self::SKIP_PARAM ] ) || isset( $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE'] ) ) {
+			return false;
+		}
+
+		foreach ( array_keys( $_GET ) as $name ) {
+			if ( $name !== self::SKIP_PARAM && $name !== 'rest_route' ) {
+				return false;
+			}
+		}
+
+		$raw   = wp_unslash( $_GET[ self::SKIP_PARAM ] );
+		$route = isset( $_GET['rest_route'] ) ? wp_unslash( $_GET['rest_route'] ) : '';
+		$uri   = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+
+		if ( ! is_string( $raw ) || ! is_string( $route ) || ! is_string( $uri ) ) {
+			return false;
+		}
+
+		$token = self::sanitizeToken( $raw );
+		$cut   = strpos( $uri, '?' );
+		$path  = $uri;
+		if ( $cut !== false ) {
+			$path = substr( $uri, 0, $cut );
+		}
+
+		if ( $token === '' || $path === '' ) {
+			return false;
+		}
+
+		$key = self::SKIP_BASE . $token;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- skip tokens live outside the options cache.
+		$value = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $key ) );
+		$state = null;
+		if ( is_string( $value ) ) {
+			$state = json_decode( $value, true );
+		}
+
+		if ( ! is_array( $state ) || ! isset( $state['path'], $state['route'], $state['expires'] ) ) {
+			return false;
+		}
+
+		if ( $path !== $state['path'] || $route !== $state['route'] ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the row delete is the atomic single-use check.
+		$deleted = $wpdb->delete( $wpdb->options, array( 'option_name' => $key ) );
+		if ( $deleted !== 1 || (int) $state['expires'] < time() ) {
+			return false;
+		}
+
+		self::$skip = true;
+
+		return true;
+	}
+
 	// Security-critical: active only for the admin session that issued the token.
 	public static function isActive(): bool {
 		if ( self::$active !== null ) {
 			return self::$active;
 		}
 
-		self::$active = false;
+		if ( ! function_exists( 'get_current_user_id' ) ) {
+			return false;
+		}
 
+		$user_id = get_current_user_id();
+		if ( self::$active === null ) {
+			self::$active = self::validFor( $user_id );
+			if ( self::$active ) {
+				wp_set_current_user( 0 );
+			}
+		}
+
+		return self::$active;
+	}
+
+	private static function validFor( int $user_id ): bool {
 		$token = self::requestToken();
-		if ( $token === '' || ! function_exists( 'get_current_user_id' ) ) {
+		if ( $token === '' || $user_id <= 0 ) {
 			return false;
 		}
 
 		$state = self::readState( $token );
-		if ( $state === null ) {
+		if ( $state === null || (int) $state['user'] !== $user_id ) {
 			return false;
 		}
 
-		if ( (int) $state['user'] !== get_current_user_id() ) {
+		if ( ! user_can( $user_id, BotBlockerMultisite::canManage() ) ) {
 			return false;
 		}
 
-		if ( ! current_user_can( BotBlockerMultisite::canManage() ) ) {
-			return false;
-		}
-
-		self::$token  = $token;
-		self::$active = true;
+		self::$token = $token;
 
 		return true;
 	}
@@ -136,6 +287,7 @@ class BotBlockerSelfTest {
 	public static function resetForTests(): void {
 		self::$active = null;
 		self::$token  = '';
+		self::$skip   = null;
 	}
 
 	private static function stateKey( string $token ): string {
@@ -276,12 +428,20 @@ class BotBlockerSelfTest {
 			BOTBLOCKER_CAPTCHA_MODE_HOLD                => __( 'Hold Button', 'botblocker-security' ),
 			BOTBLOCKER_CAPTCHA_MODE_SILENT              => __( 'Silent', 'botblocker-security' ),
 		);
+		$addon_modes = BotBlockerCaptchaRegistry::allModes();
+		if ( isset( $modes[ $mode ] ) ) {
+			$label = $modes[ $mode ];
+		} elseif ( isset( $addon_modes[ $mode ] ) ) {
+			$label = $addon_modes[ $mode ]['name'];
+		} else {
+			$label = __( 'Unknown', 'botblocker-security' );
+		}
 
 		return array(
 			'disabled'          => (int) $settings->disable === 1,
 			'secure_mode'       => (int) $settings->secure_mode === 2 ? 'full' : 'frontend',
 			'captcha_mode'      => $mode,
-			'captcha_mode_label' => isset( $modes[ $mode ] ) ? $modes[ $mode ] : __( 'Unknown', 'botblocker-security' ),
+			'captcha_mode_label' => $label,
 			'silent'            => $mode === BOTBLOCKER_CAPTCHA_MODE_SILENT,
 			'force_check'       => (int) $settings->botblocker_force_check === 1,
 		);

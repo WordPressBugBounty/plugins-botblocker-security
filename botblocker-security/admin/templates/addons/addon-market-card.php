@@ -13,8 +13,17 @@ return static function (
 	bool $local_mode
 ): void {
 	$slug = $card->slug;
+	$state_class = $card->is_installed ? ' bbcs-addon--installed' : ' bbcs-addon--available';
+	if ( $card->is_active ) {
+		$state_class .= ' bbcs-addon--active';
+	}
+	if ( $card->is_broken || $card->is_footer_incompatible ) {
+		$state_class .= ' bbcs-addon--attention';
+	} elseif ( $card->has_update ) {
+		$state_class .= ' bbcs-addon--update';
+	}
 	?>
-	<div class="bbcs-card bbcs-addon<?php echo $card->is_active ? ' bbcs-addon--active' : ''; ?>" data-addon-slug="<?php echo esc_attr( $slug ); ?>">
+	<div class="bbcs-card bbcs-addon<?php echo esc_attr( $state_class ); ?>" data-addon-slug="<?php echo esc_attr( $slug ); ?>">
 		<div class="bbcs-addon-head">
 			<span class="bbcs-tile <?php echo $card->is_active ? 'bbcs-acc-green' : 'bbcs-acc-blue'; ?>">
 				<?php if ( $card->icon !== '' ) : ?>

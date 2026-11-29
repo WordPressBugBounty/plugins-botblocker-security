@@ -55,7 +55,7 @@ return static function ( Botblocker_IntegrationsViewModel $data, bool $isActive 
 								</div>
 								<div style="display:flex; gap: var(--bbcs-sp-2); align-items: stretch;">
 									<div class="bbcs-field-box bbcs-h-40" style="flex:1;">
-										<input type="text"
+										<input type="text" dir="ltr"
 											class="bbcs-input bbcs-h-full"
 											id="bbcs-2fa-code-input"
 											name="bbcs_2fa_code"

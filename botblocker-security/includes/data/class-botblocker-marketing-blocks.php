@@ -94,7 +94,7 @@ class BotBlockerMarketingBlocks {
 		$html .= '</p></div>';
 		*/
 	    if ( ! empty( $lines ) ) {
-	            $html .= '<div class="bbcs-update-changelog-box" style="margin:8px 0;padding:8px 12px;border-left:4px solid #2271b1;background:#f0f6fc;">';
+	            $html .= '<div class="bbcs-update-changelog-box" style="margin:8px 0;padding:8px 12px;border-inline-start:4px solid #2271b1;background:#f0f6fc;">';
 	            $html .= '<strong>' . esc_html__( "What's new in", 'botblocker-security' ) . ' ' . esc_html( $version ) . '</strong>';
 	            $html .= '<ul style="margin:4px 0 0 16px;list-style:disc;">';
 	            foreach ( $lines as $line ) {

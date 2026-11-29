@@ -70,7 +70,7 @@ return static function ( Botblocker_IntegrationsViewModel $data, bool $isActive 
 		<div class="bbcs-modal bbcs-modal--wide">
 			<div class="bbcs-modal-header">
 				<div class="bbcs-modal-title">
-					<svg class="bbcs-ico bbcs-ico--sm" style="margin-right:var(--bbcs-sp-1);"><use href="#bbcs-i-doc"></use></svg>
+					<svg class="bbcs-ico bbcs-ico--sm" style="margin-inline-end:var(--bbcs-sp-1);"><use href="#bbcs-i-doc"></use></svg>
 					<?php esc_html_e( 'CACHE-COMPATIBILITY.md', 'botblocker-security' ); ?>
 				</div>
 				<button type="button" class="bbcs-modal-close" data-modal-close>

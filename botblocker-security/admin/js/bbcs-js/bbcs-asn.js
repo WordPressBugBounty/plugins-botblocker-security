@@ -71,7 +71,7 @@
                 columns: [
                     { data: "id", visible: false },
                     { data: "priority", width: "80px" },
-                    { data: "asnum", width: "100px" },
+                    { data: "asnum", width: "100px", className: "bbcs-ltr" },
                     { data: "asname", width: "150px" },
                     { data: "rule", width: "80px" },
                     { data: "comment", width: "150px" },
@@ -246,7 +246,7 @@
         reader.readAsText(file);
     }
 
-    $(document).ready(function () {
+    $(function () {
         $('a[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
             var target = $(e.target).attr('href');
             if (target === '#bbcs_asn_list') {

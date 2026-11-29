@@ -63,7 +63,7 @@ class BotBlockerEdgeStats {
 		$now     = time();
 
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE peer_key = %s", $key ), ARRAY_A );
 
 		$clients = array();
@@ -187,7 +187,7 @@ class BotBlockerEdgeStats {
 		}
 		global $wpdb;
 		$since = time() - ( self::WINDOW_DAYS * DAY_IN_SECONDS );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$wpdb->query( $wpdb->prepare( "DELETE FROM `{$table}` WHERE last_seen < %d", $since ) );
 	}
 
@@ -203,7 +203,7 @@ class BotBlockerEdgeStats {
 				continue;
 			}
 			$target_width = 4 === $family ? $masks[0] : $masks[1];
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE `rule` = %s AND `comment` LIKE %s", BBCS_RULE_ALLOW, '%(ip: %' ), ARRAY_A );
 			foreach ( (array) $rows as $row ) {
 				$source = self::sourceIpFromComment( (string) $row['comment'], $family );
@@ -256,7 +256,7 @@ class BotBlockerEdgeStats {
 		$search = 4 === $family
 			? BotBlockerIp::computePtrSubnet( $ip, 4, $width, 128 )
 			: BotBlockerIp::computePtrSubnet( $ip, 6, 32, $width );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$exists = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$table}` WHERE `search` = %s", $search ) );
 		if ( $exists > 0 ) {
 			return;
@@ -290,7 +290,7 @@ class BotBlockerEdgeStats {
 		}
 		global $wpdb;
 		$since = time() - ( self::WINDOW_DAYS * DAY_IN_SECONDS );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE verified_hits >= %d AND last_seen >= %d AND state = %s", self::MIN_HITS, $since, 'unknown_edge' ), ARRAY_A );
 
 		$edges = self::loadAutoEdges();
@@ -361,7 +361,7 @@ class BotBlockerEdgeStats {
 		}
 		global $wpdb;
 		$since = time() - ( self::WINDOW_DAYS * DAY_IN_SECONDS );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT peer, family, asn, asname, ptr, header, verified_hits, clients FROM `{$table}` WHERE verified_hits > 0 AND last_seen >= %d ORDER BY verified_hits DESC LIMIT 5", $since ), ARRAY_A );
 		$out  = array();
 		foreach ( (array) $rows as $row ) {
@@ -425,6 +425,7 @@ class BotBlockerEdgeStats {
 			return false;
 		}
 		$file    = BotBlockerMultisite::getDataDir() . 'auto-edges.php';
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export -- generates the PHP array file required by the early-init layer
 		$content = "<?php\nif ( ! defined( 'ABSPATH' ) ) {\n\texit;\n}\nreturn " . var_export( array( 'bbcs_auto_edges' => $edges ), true ) . ";\n";
 		return false !== file_put_contents( $file, BotBlockerDataFile::sign( $content ), LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 	}

@@ -41,8 +41,8 @@ trait BotBlockerCoreRateTrait {
 			$window_minutes = 5;
 		}
 
-		$captcha_rpm = (int) ( $this->settings->bbcs_rate_captcha_rpm ?? 30 );
-		$block_rpm   = (int) ( $this->settings->bbcs_rate_block_rpm ?? 50 );
+		$captcha_rpm = (int) ( $this->settings->bbcs_rate_captcha_rpm ?? 60 );
+		$block_rpm   = (int) ( $this->settings->bbcs_rate_block_rpm ?? 120 );
 
 		if ( $passed ) {
 			$passed_rpm     = (int) ( $this->settings->bbcs_rate_passed_rpm ?? 300 );
@@ -65,7 +65,7 @@ trait BotBlockerCoreRateTrait {
 			$subnet_rpm       = $this->recordSubnetHitAndGetRpm( $subnet_cidr, $window_minutes );
 			$multiplier       = (float) ( $this->settings->bbcs_rate_subnet_multiplier ?? 3.0 );
 			$subnet_threshold = (float) $block_rpm * $multiplier;
-			$floor_percent    = (float) ( $this->settings->bbcs_rate_floor_percent ?? 0.1 );
+			$floor_percent    = (float) ( $this->settings->bbcs_rate_floor_percent ?? 0.2 );
 			$floor_rpm        = (float) $block_rpm * $floor_percent;
 
 			if ( $subnet_threshold > 0 ) {
@@ -119,9 +119,9 @@ trait BotBlockerCoreRateTrait {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$ip       = (string) $this->ip;
-		$duration = (int) ( $this->settings->bbcs_rate_block_duration ?? 600 );
+		$duration = (int) ( $this->settings->bbcs_rate_block_duration ?? 300 );
 		if ( $duration < 1 ) {
-			$duration = 600;
+			$duration = 300;
 		}
 		$proxy_map = is_array( $this->bbcs_proxy ) ? $this->bbcs_proxy : array();
 		if ( class_exists( 'BotBlockerEdgeStats' ) ) {

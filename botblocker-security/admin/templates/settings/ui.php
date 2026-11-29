@@ -21,7 +21,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
     $gop = [];
     foreach ($gmt_offsets as $o) $gop[(string)$o] = $data->gmt_label($o);
 
-    $cache_dur = (string)($data->get('cache_ui_duration', '300'));
+    $cache_dur = (string)($data->get('cache_ui_duration', '1800'));
     $report_period = (string)($data->get('admin_report_period', '5'));
     $gmt_offset = (string)($data->get('admin_gmt_offset', '0'));
     $uniq_type = (string)($data->get('admin_uniq_type', 'host'));

@@ -9,7 +9,7 @@
 
 #adminmenu .wp-submenu a[href*="page=bbcs_cloud_api"]::after {
   content: "PRO";
-  margin-left: 6px;
+  margin-inline-start: 6px;
   padding: 2px 6px;
   font-size: 10px;
   font-weight: 600;
@@ -27,47 +27,47 @@ a:focus {
 }
 
 body.toplevel_page_bbcs_dashboard #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_settings #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_integrations #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_reports #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_rules #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_tools #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_maintenance #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_cloud_api #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_setup_guide #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_about #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.botblocker_page_bbcs_addons #wpcontent {
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 body.toplevel_page_bbcs_dashboard #wpbody {
@@ -198,7 +198,7 @@ body.botblocker_page_bbcs_addons #wpbody {
 }
 
 .language-option .title {
-  margin-left: 10px;
+  margin-inline-start: 10px;
 }
 
 .bbcs_label_input_box {
@@ -242,7 +242,7 @@ body.botblocker_page_bbcs_addons #wpbody {
 
 .bbcs_label_input_checkbox {
   line-height: 16px;
-  padding-left: 5px;
+  padding-inline-start: 5px;
   margin-top: -2px;
 }
 
@@ -250,7 +250,7 @@ body.botblocker_page_bbcs_addons #wpbody {
   background: #dadada;
   font-size: 16px;
   font-weight: 500;
-  padding-left: 4px;
+  padding-inline-start: 4px;
   border-radius: 4px;
   margin-top: 10px;
 }
@@ -290,7 +290,7 @@ body.botblocker_page_bbcs_addons #wpbody {
 
 .bbcs_status_text {
   font-size: 14px;
-  padding-left: 10px;
+  padding-inline-start: 10px;
   font-weight: 600;
 }
 
@@ -314,7 +314,7 @@ body.botblocker_page_bbcs_addons #wpbody {
 
 .bbcs_header_controls {
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
 }
 
 .card + .card {
@@ -322,13 +322,13 @@ body.botblocker_page_bbcs_addons #wpbody {
 }
 
 .row > * {
-  padding-right: 10px;
-  padding-left: 10px;
+  padding-inline-end: 10px;
+  padding-inline-start: 10px;
 }
 
 .bbcs_botblocker-news {
   list-style-type: /*disc*/ none;
-  padding-left: 0px; /*20*/
+  padding-inline-start: 0px; /*20*/
   margin-bottom: 0px;
 }
 
@@ -450,8 +450,8 @@ table.table.dataTable tbody tr td {
   border-top: 1px solid #dddddd;
 }
 .tab-pane.container {
-  padding-left: 0px;
-  padding-right: 0px;
+  padding-inline-start: 0px;
+  padding-inline-end: 0px;
   margin: 0px;
   min-width: 100%;
 }
@@ -495,7 +495,7 @@ li.nav-item {
 .bbcs-h-btn-gray {
   /*background-color: #f5f5f5;*/
   color: #858585;
-  padding-right: 3px;
+  padding-inline-end: 3px;
 }
 
 table.table.dataTable > :not(caption) > * > * {
@@ -535,7 +535,7 @@ table.table.dataTable > :not(caption) > * > * {
   width: 32px;
   min-width: 32px;
   height: 16px;
-  margin-right: 10px;
+  margin-inline-end: 10px;
 }
 
 .bbcs-sidebar-pro-text {
@@ -555,8 +555,8 @@ table.table.dataTable > :not(caption) > * > * {
   position: absolute;
   cursor: pointer;
   top: 0;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   background-color: #ccc;
   transition: 0.4s;
@@ -568,7 +568,7 @@ table.table.dataTable > :not(caption) > * > * {
   content: "";
   height: 12px;
   width: 12px;
-  left: 2px;
+  inset-inline-start: 2px;
   bottom: 2px;
   background-color: white;
   transition: 0.4s;
@@ -584,7 +584,7 @@ input:focus + .bbcs_slider {
 }
 
 input:checked + .bbcs_slider:before {
-  transform: translateX(15px);
+  transform: translateX(calc(15px * var(--bbcs-dir, 1)));
 }
 
 input:disabled + .bbcs_slider {
@@ -640,7 +640,7 @@ input:disabled + .bbcs_slider {
 }
 
 .bbcs-cloud-api-features {
-  padding-left: 0px;
+  padding-inline-start: 0px;
   font-size: 12px;
   line-height: 18px;
 }
@@ -658,11 +658,11 @@ svg > g:last-child > g.google-visualization-tooltip {
 }
 
 .bbcs-border-right {
-  border-right: 1px solid #d1d1d1;
+  border-inline-end: 1px solid #d1d1d1;
 }
 
 .bbcs-border-left {
-  border-left: 1px solid #d1d1d1;
+  border-inline-start: 1px solid #d1d1d1;
 }
 
 .dt-buttons.btn-group .btn {
@@ -705,8 +705,8 @@ svg > g:last-child > g.google-visualization-tooltip {
 }
 
 .btn.btn-sm.bbcs-actions-b {
-  padding-left: 6px;
-  padding-right: 7px;
+  padding-inline-start: 6px;
+  padding-inline-end: 7px;
   padding-top: 2px;
   padding-bottom: 2px;
 }
@@ -726,11 +726,11 @@ svg > g:last-child > g.google-visualization-tooltip {
 }
 
 .bbcs-card-border-left {
-  border-left: 2px solid gray;
+  border-inline-start: 2px solid gray;
 }
 
 .header .logo {
-  float: left;
+  float: inline-start;
   margin: 5px 0 0 17px;
 }
 
@@ -805,8 +805,8 @@ svg > g:last-child > g.google-visualization-tooltip {
   font-size: 16px;
   color: #333;
   margin: 20px 0;
-  padding-left: 0;
-  text-align: left;
+  padding-inline: 0;
+  text-align: start;
 }
 
 .bbcs-features li {
@@ -819,7 +819,7 @@ svg > g:last-child > g.google-visualization-tooltip {
 .bbcs-features li::before {
   content: "✔";
   color: #4caf50;
-  margin-right: 10px;
+  margin-inline-end: 10px;
 }
 
 .bbcs-btn-primary {
@@ -883,7 +883,7 @@ svg > g:last-child > g.google-visualization-tooltip {
 
 .bbcs_copy_button {
   position: absolute;
-  right: 4px;
+  inset-inline-end: 4px;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -905,7 +905,7 @@ svg > g:last-child > g.google-visualization-tooltip {
   background: rgba(0,0,0,0.06);
 }
 .bbcs_text_input_inner input {
-  padding-right: 2.6rem;
+  padding-inline-end: 2.6rem;
 }
 
 .bbcs-cloud-api-column {
@@ -914,7 +914,7 @@ svg > g:last-child > g.google-visualization-tooltip {
 }
 
 .bbcs-ps-5 {
-  padding-left: 5px;
+  padding-inline-start: 5px;
   line-height: 12px;
 }
 
@@ -976,8 +976,8 @@ svg > g:last-child > g.google-visualization-tooltip {
 
 .bbcs-get {
   background-color: #61affe;
-  padding-left: 5px;
-  padding-right: 5px;
+  padding-inline-start: 5px;
+  padding-inline-end: 5px;
   border-radius: 3px;
   color: white;
   font-weight: 500;
@@ -986,8 +986,8 @@ svg > g:last-child > g.google-visualization-tooltip {
 
 .bbcs-post {
   background-color: #49cc90;
-  padding-left: 5px;
-  padding-right: 5px;
+  padding-inline-start: 5px;
+  padding-inline-end: 5px;
   border-radius: 3px;
   color: white;
   font-weight: 500;
@@ -1002,8 +1002,8 @@ svg > g:last-child > g.google-visualization-tooltip {
 .bbcs-connect,
 .bbcs-trace {
   background-color: #f93e3e;
-  padding-left: 5px;
-  padding-right: 5px;
+  padding-inline-start: 5px;
+  padding-inline-end: 5px;
   border-radius: 3px;
   color: white;
   font-weight: 500;
@@ -1048,8 +1048,8 @@ svg > g:last-child > g.google-visualization-tooltip {
 
 .bbcs-device {
   background-color: #818181;
-  padding-left: 5px;
-  padding-right: 5px;
+  padding-inline-start: 5px;
+  padding-inline-end: 5px;
   padding-top: 2px;
   padding-bottom: 1px;
   border-radius: 3px;
@@ -1151,14 +1151,14 @@ svg > g:last-child > g.google-visualization-tooltip {
 }
 
 .card-header {
-  padding-left: 18px;
-  padding-right: 18px;
+  padding-inline-start: 18px;
+  padding-inline-end: 18px;
   padding-top: 10px !important;
   padding-bottom: 10px !important;
 }
 
 .card-actions {
-  right: 8px !important;
+  inset-inline-end: 8px !important;
   position: absolute;
   top: 7px !important;
 }
@@ -1213,13 +1213,13 @@ h2.card-title small {
 
 .bbcs-info-list {
   list-style: none;
-  padding-left: 0;
+  padding-inline: 0;
   margin: 0;
 }
 
 .bbcs-info-item {
   position: relative;
-  padding-left: 28px;
+  padding-inline-start: 28px;
   font-size: 12px;
   color: #333;
   line-height: 12px;
@@ -1228,7 +1228,7 @@ h2.card-title small {
 .bbcs-info-item::before {
   content: "✔";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   color: green;
   font-weight: bold;
@@ -1320,13 +1320,13 @@ h2.card-title small {
 
 .bbcs-addon-header-actions {
   position: static;
-  right: auto !important;
+  inset-inline-end: auto !important;
   top: auto !important;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .bbcs-addon-upload-toggle {
@@ -1340,7 +1340,7 @@ h2.card-title small {
   margin: 0 0 16px;
   padding: 14px;
   border: 1px solid #dfe7f1;
-  border-left: 3px solid #0d6efd;
+  border-inline-start: 3px solid #0d6efd;
   background: #f8fbff;
   border-radius: 5px;
 }
@@ -1443,7 +1443,7 @@ h2.card-title small {
     justify-content: flex-start;
     flex-wrap: wrap;
     margin-top: 8px;
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 
   .bbcs-addon-upload-form {
@@ -1471,13 +1471,13 @@ h2.card-title small {
   display: inline;
 }
 .bbcs-ml-auto {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .bbcs-flex-col {
   display: flex;
   flex-direction: column;
   background: #f6f6f6;
-  box-shadow: 2px 2px 1px 0px rgb(0 0 0 / 13%);
+  box-shadow: calc(2px * var(--bbcs-dir, 1)) 2px 1px 0px rgb(0 0 0 / 13%);
   border-radius: 5px;
 }
 .bbcs-item-header {
@@ -1534,7 +1534,7 @@ h2.card-title small {
 .bbcs_info_paragraph {
   font-size: 13px;
   line-height: 16px;
-  padding-left: 5px;
+  padding-inline-start: 5px;
   margin-top: -2px;
 }
 
@@ -1631,7 +1631,7 @@ h2.card-title small {
 .guide-chain-box-icon {
   position: absolute;
   top: 0px;
-  right: 5px;
+  inset-inline-end: 5px;
 }
 
 .guide-chain-arrow {
@@ -1689,7 +1689,7 @@ h2.card-title small {
 }
 .bbcs-pt-badge {
   display: inline-block;
-  margin-left: 8px;
+  margin-inline-start: 8px;
   padding: 2px 6px;
   border-radius: 10px;
   font-size: 11px;
@@ -1713,7 +1713,7 @@ h2.card-title small {
   line-height: 13px;
 }
 .bbcs-pt-icon {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   color: #6c757d;
 }
 
@@ -1723,11 +1723,11 @@ h2.card-title small {
 
 .bbcs-modal-ul {
   list-style: disc;
-  padding-left: 20px;
+  padding-inline-start: 20px;
 }
 
 .bbcs-modal-li {
-  padding-left: 5px;
+  padding-inline-start: 5px;
   margin-bottom: 5px;
   font-size: 12px;
   line-height: 14px;
@@ -1743,7 +1743,7 @@ h2.card-title small {
 .bbcs-health-list-item i {
   width: 16px;
   text-align: center;
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 
 .bbcs-health-full {
@@ -1770,7 +1770,7 @@ h2.card-title small {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-right: 10px;
+  margin-inline-end: 10px;
 }
 
 .bbcs-health-gauge-canvas {
@@ -1791,7 +1791,7 @@ h2.card-title small {
 .bbcs_guide_h3 {
   font-size: 16px;
   font-weight: 500;
-  padding-left: 7px;
+  padding-inline-start: 7px;
   border-radius: 4px;
   margin-top: 0px;
   margin-bottom: 0px;
@@ -1799,7 +1799,7 @@ h2.card-title small {
   color: black;
   background-color: lightgray;
   border-radius: 0px;
-  border-top-right-radius: 15px;
+  border-start-end-radius: 15px;
 }
 
 .bbcs-guide-hr {
@@ -1876,7 +1876,7 @@ h2.card-title small {
   text-align: start;
   font-weight: 400;
   font-size: 10px;
-  padding-left: 35px;
+  padding-inline-start: 35px;
   line-height: 12px;
   color: black;
 }
@@ -1908,7 +1908,7 @@ h2.card-title small {
   width: 100%;
   max-width: 280px;
   overflow: hidden;
-  padding-left: 35px;
+  padding-inline-start: 35px;
 }
 
 .bbcs-chain-video {
@@ -1969,7 +1969,7 @@ h2.card-title small {
     border-collapse: collapse;
     margin: 5px 0;
     font-size: 10px;
-    text-align: left;
+    text-align: start;
 }
 
 .bbcs-table th,
@@ -2000,14 +2000,14 @@ h2.card-title small {
   border-radius: 12px;
   font-size: 11px;
   font-weight: 600;
-  margin-left: 8px;
+  margin-inline-start: 8px;
   vertical-align: middle;
   line-height: 1;
 }
 
 .bbcs-pro-badge-header i {
   font-size: 10px;
-  margin-right: 3px;
+  margin-inline-end: 3px;
 }
 
 .bbcs-security-score-wrapper {
@@ -2040,7 +2040,7 @@ h2.card-title small {
   text-decoration: none;
   white-space: nowrap;
   transition: all 0.2s ease;
-  margin-left: auto;
+  margin-inline-start: auto;
   background: #ffc107;
   color: #000;
   border: 1px solid #ffb300;
@@ -2129,7 +2129,7 @@ h2.card-title small {
   content: "";
   position: absolute;
   top: -50%;
-  right: -20px;
+  inset-inline-end: -20px;
   width: 150px;
   height: 150px;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
@@ -2156,7 +2156,7 @@ h2.card-title small {
   text-decoration: none;
   white-space: nowrap;
   transition: all 0.2s ease;
-  margin-left: auto;
+  margin-inline-start: auto;
   background: rgba(255, 255, 255, 0.95);
   color: #667eea;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -2392,7 +2392,7 @@ h2.card-title small {
 }
 
 .bbcs-compare-link:hover i {
-  transform: translateX(3px);
+  transform: translateX(calc(3px * var(--bbcs-dir, 1)));
 }
 
 /* Enhanced Security Score Card Layout */
@@ -2495,7 +2495,7 @@ h2.card-title small {
 .bbcs-setup-alert-btn:hover {
   background: #d97706;
   color: white;
-  transform: translateX(3px);
+  transform: translateX(calc(3px * var(--bbcs-dir, 1)));
   box-shadow: 0 3px 10px rgba(245, 158, 11, 0.3);
 }
 
@@ -2504,7 +2504,7 @@ h2.card-title small {
 }
 
 .bbcs-setup-alert-btn:hover i {
-  transform: translateX(2px);
+  transform: translateX(calc(2px * var(--bbcs-dir, 1)));
 }
 
 /* Mobile Responsive Adjustments */
@@ -2520,7 +2520,7 @@ h2.card-title small {
   .bbcs-license-prompt {
     flex-direction: column;
     align-items: flex-start;
-    text-align: left;
+    text-align: start;
   }
   
   .bbcs-btn-pro {
@@ -2587,19 +2587,19 @@ h2.card-title small {
 .bbcs-social-proof-rating .fa-star,
 .bbcs-social-proof-rating .fa-star-half-stroke { font-size: 14px; }
 
-.bbcs-changelog { padding-right: 4px; }
+.bbcs-changelog { padding-inline-end: 4px; }
 .bbcs-changelog .bbcs-changelog-version {
   font-size: 13px;
   font-weight: 600;
   background: #f6f7fb;
   padding: 6px 10px;
-  border-left: 3px solid blueviolet;
+  border-inline-start: 3px solid blueviolet;
   margin: 14px 0 6px;
 }
 .bbcs-changelog .bbcs-changelog-version:first-child { margin-top: 0; }
 .bbcs-changelog .bbcs-changelog-list {
   list-style: disc;
-  padding-left: 22px;
+  padding-inline-start: 22px;
   margin: 0 0 8px;
 }
 .bbcs-changelog .bbcs-changelog-list li {

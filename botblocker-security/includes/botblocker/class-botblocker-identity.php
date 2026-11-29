@@ -21,6 +21,7 @@ class BotBlockerIdentity {
 	 */
 	public static function current(): array {
 		$BBCS   = class_exists( 'BotBlocker' ) ? BotBlocker::getInstance() : null;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- REMOTE_ADDR is server-set, not user input
 		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
 		if ( is_object( $BBCS ) && isset( $BBCS->peer_ip ) && $BBCS->peer_ip !== '' && self::sameIp( (string) $BBCS->peer_ip, $remote ) ) {
 			return array(

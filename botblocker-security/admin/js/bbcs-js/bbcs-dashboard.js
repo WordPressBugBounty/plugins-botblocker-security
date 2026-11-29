@@ -18,7 +18,7 @@
         }, KPI_SWAP_MS);
     }
 
-    $(document).ready(function () {
+    $(function () {
         initKpiSwap();
 
         $('#bbcs-send-email').on('click', function (e) {

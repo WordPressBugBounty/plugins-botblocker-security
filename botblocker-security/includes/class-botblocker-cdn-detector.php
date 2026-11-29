@@ -186,4 +186,199 @@ class BotBlockerCdnDetector {
 		}
 		return $systems;
 	}
+
+	private static function extraRules(): array {
+		return array(
+			'imperva'    => array(
+				'label'    => 'Imperva',
+				'type'     => 'cdn',
+				'request'  => array( 'HTTP_X_IINFO' ),
+				'response' => array( 'x-iinfo' ),
+				'value'    => array(),
+			),
+			'azure-fd'   => array(
+				'label'    => 'Azure Front Door',
+				'type'     => 'cdn',
+				'request'  => array( 'HTTP_X_AZURE_REF', 'HTTP_X_FDID' ),
+				'response' => array( 'x-azure-ref' ),
+				'value'    => array(),
+			),
+			'quic-cloud' => array(
+				'label'    => 'QUIC.cloud',
+				'type'     => 'edge-cache',
+				'request'  => array( 'HTTP_X_QC_CACHE', 'HTTP_X_QC_POP' ),
+				'response' => array( 'x-qc-cache', 'x-qc-pop' ),
+				'value'    => array(),
+			),
+		);
+	}
+
+	public static function providers(): array {
+		$providers = array();
+
+		foreach ( self::rules() as $id => $rule ) {
+			$providers[ $id ] = array(
+				'label'    => (string) $rule['label'],
+				'type'     => ( 'litespeed' === $id || 'varnish' === $id ) ? 'edge-cache' : 'cdn',
+				'request'  => (array) $rule['request'],
+				'response' => (array) $rule['response'],
+				'value'    => (array) $rule['value'],
+			);
+		}
+
+		foreach ( self::hostingRules() as $id => $rule ) {
+			$providers[ $id ] = array(
+				'label'     => (string) $rule['label'],
+				'type'      => 'hosting-cache',
+				'request'   => array(),
+				'response'  => array(),
+				'value'     => array(),
+				'constants' => (array) $rule['constants'],
+			);
+		}
+
+		foreach ( self::extraRules() as $id => $rule ) {
+			$providers[ $id ] = $rule;
+		}
+
+		$providers = apply_filters( 'bbcs_cdn_providers', $providers );
+
+		return is_array( $providers ) ? $providers : array();
+	}
+
+	public static function detectExtended( ?array $server = null, ?array $response_headers = null ): array {
+		$server           = $server ?? $_SERVER;
+		$response_headers = $response_headers ?? self::responseHeaders();
+		$found            = array();
+
+		foreach ( self::providers() as $id => $rule ) {
+			$probe    = array(
+				'request'  => (array) ( $rule['request'] ?? array() ),
+				'response' => (array) ( $rule['response'] ?? array() ),
+				'value'    => (array) ( $rule['value'] ?? array() ),
+			);
+			$evidence = self::matchRule( $probe, $server, $response_headers );
+
+			if ( '' === $evidence ) {
+				foreach ( (array) ( $rule['constants'] ?? array() ) as $constant ) {
+					if ( true === defined( $constant ) ) {
+						$evidence = 'constant:' . $constant;
+						break;
+					}
+				}
+			}
+
+			if ( '' === $evidence ) {
+				continue;
+			}
+
+			$found[ $id ] = array(
+				'id'     => (string) $id,
+				'label'  => (string) ( $rule['label'] ?? $id ),
+				'type'   => (string) ( $rule['type'] ?? 'cdn' ),
+				'source' => $evidence,
+				'edge'   => true,
+			);
+		}
+
+		$software      = (string) ( $server['SERVER_SOFTWARE'] ?? '' );
+		$has_litespeed = '' !== $software && false !== stripos( $software, 'litespeed' );
+		if ( $has_litespeed && ! isset( $found['litespeed'] ) ) {
+			$found['litespeed'] = array(
+				'id'     => 'litespeed',
+				'label'  => 'LiteSpeed Cache',
+				'type'   => 'edge-cache',
+				'source' => 'server:litespeed',
+				'edge'   => false,
+			);
+		}
+
+		return $found;
+	}
+
+	public static function serverFamily( ?array $server = null ): array {
+		$server   = $server ?? $_SERVER;
+		$software = trim( (string) ( $server['SERVER_SOFTWARE'] ?? '' ) );
+		$lower    = strtolower( $software );
+		$family   = 'unknown';
+
+		if ( '' !== $lower ) {
+			if ( false !== strpos( $lower, 'litespeed' ) ) {
+				$family = 'litespeed';
+			} elseif ( false !== strpos( $lower, 'nginx' ) || false !== strpos( $lower, 'openresty' ) ) {
+				$family = 'nginx';
+			} elseif ( false !== strpos( $lower, 'iis' ) ) {
+				$family = 'iis';
+			} elseif ( false !== strpos( $lower, 'apache' ) ) {
+				$family = 'apache';
+			}
+		}
+
+		$brand  = (bool) preg_match( '/(cloudflare|cloudfront|akamai|sucuri|fastly|bunnycdn|incapsula)/', $lower );
+		$edge   = false;
+		foreach ( self::detectExtended( $server, array() ) as $item ) {
+			if ( 'hosting-cache' !== (string) ( $item['type'] ?? '' ) ) {
+				$edge = true;
+				break;
+			}
+		}
+		$masked = $brand || ( 'unknown' === $family && $edge );
+
+		return array(
+			'family'   => $family,
+			'software' => $software,
+			'masked'   => (bool) $masked,
+		);
+	}
+
+	private static function proxyHeaderKeys(): array {
+		return array(
+			'HTTP_X_FORWARDED_FOR',
+			'HTTP_X_REAL_IP',
+			'HTTP_CLIENT_IP',
+			'HTTP_FORWARDED',
+			'HTTP_VIA',
+			'HTTP_TRUE_CLIENT_IP',
+			'HTTP_CF_CONNECTING_IP',
+			'HTTP_FASTLY_CLIENT_IP',
+			'HTTP_X_PROXYUSER_IP',
+		);
+	}
+
+	public static function proxySignals( ?array $server = null ): array {
+		$server = $server ?? $_SERVER;
+		$found  = array();
+
+		foreach ( self::proxyHeaderKeys() as $key ) {
+			if ( ! empty( $server[ $key ] ) ) {
+				$found[] = $key;
+			}
+		}
+
+		return $found;
+	}
+
+	public static function cacheHints( ?array $headers = null ): array {
+		$headers = $headers ?? self::responseHeaders();
+
+		$vary    = self::responseHeader( $headers, 'vary' );
+		$control = self::responseHeader( $headers, 'cache-control' );
+		$age_raw = self::responseHeader( $headers, 'age' );
+		$age     = ( '' !== $age_raw && is_numeric( $age_raw ) ) ? (int) $age_raw : null;
+		$cached  = null !== $age && $age > 0;
+
+		foreach ( array( 'cf-cache-status', 'x-cache', 'x-proxy-cache', 'x-fastly-cache' ) as $name ) {
+			if ( 0 === stripos( self::responseHeader( $headers, $name ), 'hit' ) ) {
+				$cached = true;
+				break;
+			}
+		}
+
+		return array(
+			'vary'          => $vary,
+			'age'           => $age,
+			'cache_control' => $control,
+			'edge_cached'   => (bool) $cached,
+		);
+	}
 }

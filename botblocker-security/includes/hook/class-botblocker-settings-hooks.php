@@ -17,11 +17,11 @@ class BotBlockerSettingsHooks {
 
 		global $wpdb;
 
-		// The reCAPTCHA v2 tab may only switch the check page to v2, and only with both keys in this save.
 		if ( isset( $_POST['bbcs_captcha_mode'] ) ) {
 			$key2   = isset( $_POST['recaptcha_key2'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_key2'] ) ) : '';
 			$secret2 = isset( $_POST['recaptcha_secret2'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_secret2'] ) ) : '';
-			if ( (int) $_POST['bbcs_captcha_mode'] !== BOTBLOCKER_CAPTCHA_MODE_RECAPTCHA_V2 || $key2 === '' || $secret2 === '' ) {
+			$v2_modes = array( BOTBLOCKER_CAPTCHA_MODE_RECAPTCHA_V2, BOTBLOCKER_CAPTCHA_MODE_RECAPTCHA_V2_BUTTON );
+			if ( ! in_array( (int) $_POST['bbcs_captcha_mode'], $v2_modes, true ) || $key2 === '' || $secret2 === '' ) {
 				unset( $_POST['bbcs_captcha_mode'] );
 			}
 		}
@@ -162,6 +162,10 @@ class BotBlockerSettingsHooks {
 			'bbcs_ability_seed_test_rule',
 			'bbcs_ability_clear_test_rules',
 			'bbcs_ability_set_setting',
+			'bbcs_ability_install_addon',
+			'bbcs_ability_list_addon_catalog',
+			'bbcs_ability_set_addon_state',
+			'bbcs_ability_delete_addon',
 		);
 
 		$bbcs_settings_obj = BotBlocker::getInstance()->settings;
@@ -390,6 +394,7 @@ class BotBlockerSettingsHooks {
 			'payment_bypass_log',
 			'payment_strict_method',
 			'payment_keep_ip_rules',
+			'payment_endpoint_only',
 			// 'session_token_enabled',
 			'bbcs_ddos_resilience',
 			'bbcs_edge_autotrust',

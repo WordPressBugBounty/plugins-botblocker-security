@@ -29,8 +29,17 @@ return static function (
 	$item_icon       = $bbcs_item && $bbcs_item->icon ? $bbcs_item->icon : ( $local ? $local->icon : '' );
 	$item_desc       = $bbcs_item ? $bbcs_item->description : ( $local ? $local->description : '' );
 	$remote_ver      = $bbcs_item ? $bbcs_item->remote_ver : '';
+	$state_class     = $is_installed ? ' bbcs-addon--installed' : ' bbcs-addon--available';
+	if ( $is_active ) {
+		$state_class .= ' bbcs-addon--active';
+	}
+	if ( $is_broken || $is_incompatible ) {
+		$state_class .= ' bbcs-addon--attention';
+	} elseif ( $has_update ) {
+		$state_class .= ' bbcs-addon--update';
+	}
 ?>
-	<div class="bbcs-card bbcs-addon<?php echo $is_active ? ' bbcs-addon--active' : ''; ?>" data-addon-slug="<?php echo esc_attr($slug); ?>">
+	<div class="bbcs-card bbcs-addon<?php echo esc_attr( $state_class ); ?>" data-addon-slug="<?php echo esc_attr($slug); ?>">
 		<div class="bbcs-addon-head">
 			<span class="bbcs-tile <?php echo $is_active ? 'bbcs-acc-green' : 'bbcs-acc-blue'; ?>">
 				<?php if ($item_icon) : ?>
@@ -46,7 +55,7 @@ return static function (
 						<?php if ($local) : ?>
 							v<?php echo esc_html($local->version ?: ''); ?>
 							<?php if ($remote_ver && $local->version !== $remote_ver) : ?>
-								<span class="bbcs-dim"> → v<?php echo esc_html($remote_ver); ?></span>
+								<span class="bbcs-dim"> <span class="bbcs-arrow" aria-hidden="true">→</span> v<?php echo esc_html($remote_ver); ?></span>
 							<?php endif; ?>
 						<?php else : ?>
 							v<?php echo esc_html($remote_ver ?: ''); ?>
@@ -86,7 +95,7 @@ return static function (
 							<input type="hidden" name="slug" value="<?php echo esc_attr($slug); ?>">
 							<?php wp_nonce_field('bbcs_toggle_addon', 'bbcs_toggle_addon_nonce'); ?>
 							<div class="bbcs-toggle-wrap">
-								<button class="bbcs-toggle<?php echo $is_active ? ' is-on' : ''; ?>" role="switch" type="submit" aria-checked="<?php echo $is_active ? 'true' : 'false'; ?>" title="<?php $is_active ? esc_attr_e('Deactivate', 'botblocker-security') : esc_attr_e('Activate', 'botblocker-security'); ?>"><span class="bbcs-toggle-knob"></span></button>
+								<button class="bbcs-toggle<?php echo $is_active ? ' is-on' : ''; ?>" role="switch" type="submit" aria-checked="<?php echo $is_active ? 'true' : 'false'; ?>" title="<?php echo $is_active ? esc_attr__('Deactivate', 'botblocker-security') : esc_attr__('Activate', 'botblocker-security'); ?>"><span class="bbcs-toggle-knob"></span></button>
 								<span class="bbcs-toggle-label"><?php echo $is_active ? esc_html__('Enabled', 'botblocker-security') : esc_html__('Disabled', 'botblocker-security'); ?></span>
 							</div>
 						</form>

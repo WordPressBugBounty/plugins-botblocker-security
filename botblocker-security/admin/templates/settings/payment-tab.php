@@ -47,6 +47,12 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive) use 
 							ToggleOption::make()->withName( 'payment_keep_ip_rules' )->withChecked( $data->is_checked( 'payment_keep_ip_rules' ) )->withLabel( __( 'Enforce IP / ASN Rules for Payment Callbacks', 'botblocker-security' ) )->withTooltip( __( 'When enabled, payment callbacks still skip Captcha but IP blacklists, ASN rules, path rules and country blocks remain active. A blocked IP cannot use a payment callback to bypass the block.', 'botblocker-security' ) )->withDocLink( BotBlockerDocs::url( 'payment_keep_ip_rules' ) )->render();
 						} )
 						->render();
+
+					FieldPair::make()
+						->withItems( static function () use ( $data ): void {
+							ToggleOption::make()->withName( 'payment_endpoint_only' )->withChecked( $data->is_checked( 'payment_endpoint_only' ) )->withLabel( __( 'Trust Only Gateway Endpoints (strict)', 'botblocker-security' ) )->withTooltip( __( 'WARNING: owner responsibility. When enabled, full payment bypass is granted only when the request path is a known gateway endpoint. Payment markers in the query string, admin-ajax actions and signature headers on other URLs are ignored. This closes the site-wide bypass. Custom payment callbacks may stop working. Test checkout and webhooks after enabling.', 'botblocker-security' ) )->withDocLink( BotBlockerDocs::url( 'payment_endpoint_only' ) )->render();
+						} )
+						->render();
 					?>
 					<div class="bbcs-option bbcs-hoverbg">
 						<button type="button" class="bbcs-btn" id="bbcs-payment-bypass-guide-trigger">
@@ -77,7 +83,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive) use 
 		<div class="bbcs-modal bbcs-modal--wide">
 			<div class="bbcs-modal-header">
 				<div class="bbcs-modal-title">
-					<svg class="bbcs-ico bbcs-ico--sm" style="margin-right:var(--bbcs-sp-1);"><use href="#bbcs-i-doc"></use></svg>
+					<svg class="bbcs-ico bbcs-ico--sm" style="margin-inline-end:var(--bbcs-sp-1);"><use href="#bbcs-i-doc"></use></svg>
 					<?php esc_html_e( 'PAYMENT-BYPASS.md', 'botblocker-security' ); ?>
 				</div>
 				<button type="button" class="bbcs-modal-close" data-modal-close>

@@ -5,10 +5,9 @@
 
 	var state = {
 		currentStep: 0,
-		totalSteps: 9,
+		totalSteps: 8,
 		selectedPreset: 'strong',
 		selectedCaptchaMode: 8,
-		selectedRecaptchaProvider: bbcsSetWizVars.recaptcha_provider || 'none',
 		selectedInitMode: 'regular',
 		selectedCache: 'none'
 	};
@@ -31,11 +30,6 @@
 		7: 'Hold Button Captcha',
 		8: 'Silent Auto-Verify (No Captcha)'
 	};
-	var recaptchaNames = {
-		none: 'Not connected',
-		v2: 'Google reCAPTCHA v2',
-		v3: 'Google reCAPTCHA v3 (additional layer)'
-	};
 	var initNames = {
 		regular: 'Regular plugin',
 		mu: 'MU-plugin',
@@ -55,7 +49,6 @@
 			currentStep: state.currentStep,
 			selectedPreset: state.selectedPreset,
 			selectedCaptchaMode: state.selectedCaptchaMode,
-			selectedRecaptchaProvider: state.selectedRecaptchaProvider,
 			selectedInitMode: state.selectedInitMode,
 			selectedCache: state.selectedCache
 		}));
@@ -67,9 +60,9 @@
 		try {
 			var saved = JSON.parse(raw);
 			state.currentStep = typeof saved.currentStep === 'number' ? saved.currentStep : 0;
+			if (state.currentStep < 0 || state.currentStep >= state.totalSteps) state.currentStep = 0;
 			state.selectedPreset = saved.selectedPreset || 'strong';
 			state.selectedCaptchaMode = typeof saved.selectedCaptchaMode === 'number' ? saved.selectedCaptchaMode : 8;
-			state.selectedRecaptchaProvider = saved.selectedRecaptchaProvider || bbcsSetWizVars.recaptcha_provider || 'none';
 			state.selectedInitMode = saved.selectedInitMode || 'regular';
 			state.selectedCache = saved.selectedCache || 'none';
 		} catch (e) { /* ignore */ }
@@ -104,8 +97,13 @@
 		saveProgress();
 
 		// Step-specific async checks when the step becomes visible
-		if (step === 7) {
+		if (step === 5) {
 			checkCacheAvailability();
+		}
+		if (step === 6) {
+			runCompatibilityTests();
+		} else {
+			compatRun++;
 		}
 	}
 
@@ -137,45 +135,446 @@
 		});
 	}
 
-	function runCompatibilityTests() {
-		$$('.bbcs-wiztest-status .bbcs-ico').forEach(function (el) {
-			el.classList.remove('bbcs-tx-green', 'bbcs-tx-red');
-			el.classList.add('bbcs-ico--spinner');
-			$('use', el).setAttribute('href', '#bbcs-i-refresh');
+	var COMPAT_TIMEOUT = 30000;
+	var COMPAT_SOLVE_TIMEOUT = 120000;
+	var COMPAT_POLL = 3000;
+	var COMPAT_GRACE = 2000;
+	var compatRun = 0;
+	var compatFixStep = { homepage: 3, login: 3, rest: 2, admin: 2 };
+	var compatFailed = [];
+	var compatSkipped = [];
+	var compatSlow = [];
+
+	function compatText(key, arg) {
+		var texts = (bbcsSetWizVars.i18n && bbcsSetWizVars.i18n.compat) || {};
+		var text = texts[key] || key;
+		if (typeof arg !== 'undefined') text = text.replace('%s', String(arg));
+		return text;
+	}
+
+	function setTestRow(name, tone, text) {
+		var row = $('.bbcs-wiztest[data-test="' + name + '"]');
+		if (!row) return;
+		var icon = $('.bbcs-wiztest-status .bbcs-ico', row);
+		var use = icon ? $('use', icon) : null;
+		var label = $('.bbcs-wiztest-text', row);
+		if (icon && use) {
+			icon.classList.remove('bbcs-ico--spinner', 'bbcs-tx-green', 'bbcs-tx-red', 'bbcs-tx-amber', 'bbcs-dim');
+			if (tone === 'ok') {
+				use.setAttribute('href', '#bbcs-i-check');
+				icon.classList.add('bbcs-tx-green');
+			} else if (tone === 'bad') {
+				use.setAttribute('href', '#bbcs-i-x');
+				icon.classList.add('bbcs-tx-red');
+			} else if (tone === 'warn' || tone === 'note') {
+				use.setAttribute('href', '#bbcs-i-warning');
+				icon.classList.add('bbcs-tx-amber');
+			} else if (tone === 'wait') {
+				use.setAttribute('href', '#bbcs-i-clock');
+				icon.classList.add('bbcs-dim');
+			} else {
+				use.setAttribute('href', '#bbcs-i-refresh');
+				icon.classList.add('bbcs-ico--spinner');
+			}
+		}
+		if (label) {
+			if (tone === 'bad') {
+				label.textContent = bbcsSetWizVars.i18n.test_failed_prefix + text;
+			} else {
+				label.textContent = text;
+			}
+		}
+	}
+
+	function probe(url, credentials) {
+		var ctrl = null;
+		if (typeof AbortController === 'function') ctrl = new AbortController();
+		return new Promise(function (resolve) {
+			var timer = setTimeout(function () {
+				if (ctrl) ctrl.abort();
+				resolve({ error: 'timeout' });
+			}, COMPAT_TIMEOUT);
+			var options = { credentials: credentials || 'same-origin', cache: 'no-store' };
+			if (ctrl) options.signal = ctrl.signal;
+			fetch(url, options).then(function (r) {
+				return r.text().then(function (body) {
+					return { status: r.status, url: r.url, body: body };
+				});
+			}).then(function (res) {
+				clearTimeout(timer);
+				resolve(res);
+			}, function () {
+				clearTimeout(timer);
+				resolve({ error: 'network' });
+			});
 		});
+	}
+
+	function slowResult(text) {
+		return { tone: 'warn', text: text || compatText('timeout'), retry: true };
+	}
+
+	function probeFailure(res) {
+		if (res.error === 'timeout') return compatText('timeout');
+		if (res.error) return compatText('no_response');
+		if (res.status < 200 || res.status >= 400) return compatText('http', res.status);
+		return '';
+	}
+
+	function restData(res) {
+		if (res.error) return null;
+		try { return JSON.parse(res.body); } catch (e) { return null; }
+	}
+
+	function restOtherBlock(res, data) {
+		if (res.error || res.status < 400 || !data || !data.code) return null;
+		return { tone: 'note', text: compatText('rest_other_block', data.code) };
+	}
+
+	function checkRest(res) {
+		var data = restData(res);
+		if (data && data.code === 'bbcs_challenge_required') return { tone: 'note', text: compatText('rest_challenge'), hint: true, challenged: true };
+		if (res.error === 'timeout') return slowResult();
+		var other = restOtherBlock(res, data);
+		if (other) return other;
+		var fail = probeFailure(res);
+		if (fail) return { tone: 'bad', text: fail };
+		if (!data || !data.namespaces) return { tone: 'bad', text: compatText('rest_no_data') };
+		return { tone: 'ok', text: compatText('rest_ok') };
+	}
+
+	function runRest(test) {
+		return probe(test.url).then(function (res) {
+			var result = checkRest(res);
+			if (!result.challenged || !test.skip_url) return result;
+			return probe(test.skip_url, 'omit').then(function (site) {
+				return restOtherBlock(site, restData(site)) || result;
+			});
+		});
+	}
+
+	function checkAdmin(res) {
+		if (res.error === 'timeout') return slowResult();
+		var fail = probeFailure(res);
+		if (fail) return { tone: 'bad', text: fail };
+		if (/<body[^>]*class=["'][^"']*\bwp-admin\b/i.test(res.body)) return { tone: 'ok', text: compatText('admin_ok') };
+		if (/wp-login\.php/.test(res.url || '')) return { tone: 'bad', text: compatText('admin_login') };
+		return { tone: 'bad', text: compatText('admin_blocked') };
+	}
+
+	function eventCodes(data) {
+		return (data.events || []).map(function (event) { return event.code; });
+	}
+
+	function frameView(frame) {
+		var doc = null;
+		try { doc = frame.contentDocument; } catch (e) { doc = null; }
+		if (!doc) return 'unreadable';
+		var href = '';
+		try { href = frame.contentWindow.location.href; } catch (e) { href = ''; }
+		if (!doc.body || href === 'about:blank') return 'loading';
+		var tag = doc.querySelector('meta[name="bbcs-selftest-page"]');
+		if (!tag) return 'page';
+		var kind = tag.getAttribute('content');
+		if (kind === 'captcha' || kind === 'block') return kind;
+		return 'challenge';
+	}
+
+	function pageProblem(name, frame) {
+		if (name !== 'login') return '';
+		var doc = frame.contentDocument;
+		if (doc && (doc.getElementById('loginform') || doc.querySelector('input[type="password"]'))) return '';
+		return compatText('login_no_form');
+	}
+
+	function frameCheck(run, name, test, statusNonce, onLate) {
+		return new Promise(function (resolve) {
+			var row = $('.bbcs-wiztest[data-test="' + name + '"]');
+			var frame = row ? $('iframe', row) : null;
+			var started = Date.now();
+			var solveStarted = 0;
+			var solveOpened = false;
+			var timeoutsSeen = 0;
+			var loadedAt = 0;
+			var view = 'loading';
+			var reported = false;
+			var done = false;
+			var timer = null;
+
+			function report(result) {
+				if (!reported) {
+					reported = true;
+					resolve(result);
+				} else if (onLate && result) {
+					onLate(result);
+				}
+			}
+
+			function finish(result) {
+				if (done) return;
+				done = true;
+				if (timer) clearInterval(timer);
+				report(result);
+			}
+
+			if (!frame) {
+				finish({ tone: 'bad', text: compatText('no_response') });
+				return;
+			}
+
+			row.bbcsSolveOpened = function () {
+				if (done || solveOpened) return;
+				solveOpened = true;
+				solveStarted = Date.now();
+				view = 'loading';
+				frame.src = test.url;
+			};
+
+			function evaluate(codes, verdict) {
+				var challenged = codes.indexOf('challenge_page') !== -1;
+				if (view === 'block') {
+					finish({ tone: 'bad', text: compatText('page_blocked') });
+					return;
+				}
+				if (view === 'page') {
+					var problem = pageProblem(name, frame);
+					if (problem) {
+						finish({ tone: 'bad', text: problem });
+						return;
+					}
+					if (codes.indexOf('site_served') !== -1 || verdict === 'passed_silently' || verdict === 'captcha_solved') {
+						if (solveStarted || verdict === 'captcha_solved') {
+							finish({ tone: 'ok', text: compatText('page_solved') });
+						} else {
+							finish({ tone: 'ok', text: compatText('page_checked') });
+						}
+						return;
+					}
+					if (!challenged && Date.now() - loadedAt >= COMPAT_GRACE) {
+						finish({ tone: 'ok', text: compatText('page_open') });
+						return;
+					}
+				}
+				if (!solveStarted && (view === 'captcha' || verdict === 'captcha_shown')) {
+					solveStarted = Date.now();
+					report({ tone: 'warn', text: compatText('page_solve'), solve: true });
+				}
+				if (!solveStarted && (codes.indexOf('captcha_wrong') !== -1 || codes.indexOf('captcha_timeout') !== -1)) {
+					finish({ tone: 'bad', text: compatText('verify_failed') });
+					return;
+				}
+				if (solveStarted) {
+					var timeouts = codes.filter(function (code) { return code === 'captcha_timeout'; }).length;
+					if (Date.now() - solveStarted > COMPAT_SOLVE_TIMEOUT) {
+						finish({ tone: 'warn', text: compatText('not_checked') });
+					} else if (solveOpened && timeouts > timeoutsSeen) {
+						report({ tone: 'warn', text: compatText('captcha_expired'), solve: true });
+					}
+					timeoutsSeen = timeouts;
+					return;
+				}
+				if (Date.now() - started > COMPAT_TIMEOUT) {
+					if (challenged) {
+						finish(slowResult(compatText('challenge_stuck')));
+					} else {
+						finish(slowResult());
+					}
+				}
+			}
+
+			frame.onload = function () {
+				if (done) return;
+				view = frameView(frame);
+				if (view === 'unreadable') {
+					finish({ tone: 'warn', text: compatText('page_no_preview') });
+					return;
+				}
+				if (view === 'page') loadedAt = Date.now();
+			};
+			frame.src = test.url;
+
+			timer = setInterval(function () {
+				if (run !== compatRun) {
+					finish(null);
+					return;
+				}
+				if (view === 'challenge' || view === 'captcha' || view === 'loading') {
+					view = frameView(frame);
+					if (view === 'page' && !loadedAt) loadedAt = Date.now();
+				}
+				ajax({
+					action: 'bbcs_selftest_status',
+					nonce: statusNonce,
+					token: test.token
+				}).then(function (r) {
+					if (done || run !== compatRun || !r || !r.success || !r.data) return;
+					evaluate(eventCodes(r.data), r.data.verdict);
+				}).catch(function () {});
+			}, COMPAT_POLL);
+		});
+	}
+
+	function checkPage(run, name, test, statusNonce, onLate) {
+		return probe(test.url).then(function (res) {
+			if (run !== compatRun) return null;
+			return frameCheck(run, name, test, statusNonce, onLate).then(function (frameResult) {
+				return [res, frameResult];
+			});
+		}).then(function (results) {
+			if (!results) return null;
+			var res = results[0];
+			var frameResult = results[1];
+			if (!frameResult) return null;
+			if (res.error === 'timeout' && frameResult.tone !== 'bad') return slowResult();
+			var fail = '';
+			if (res.error || !/<meta name="bbcs-selftest-page" content="challenge"/.test(res.body)) fail = probeFailure(res);
+			if (fail && frameResult.tone !== 'bad') return { tone: 'bad', text: fail };
+			return frameResult;
+		});
+	}
+
+	function setShowLabel(row) {
+		var show = $('.bbcs-wiztest-show', row);
+		if (!show) return;
+		if (row.classList.contains('is-open')) {
+			show.textContent = compatText('hide');
+		} else if (row.classList.contains('is-solve')) {
+			show.textContent = compatText('solve');
+		} else {
+			show.textContent = compatText('show');
+		}
+	}
+
+	function resetCompatibilityRows() {
+		$$('.bbcs-wiztest').forEach(function (row) {
+			setTestRow(row.getAttribute('data-test'), 'wait', compatText('waiting'));
+			row.classList.remove('is-open', 'is-solve');
+			row.bbcsSolveOpened = null;
+			var hint = $('.bbcs-wiztest-hint', row);
+			if (hint) hint.hidden = true;
+			var show = $('.bbcs-wiztest-show', row);
+			if (show) show.hidden = true;
+			setShowLabel(row);
+			var frame = $('iframe', row);
+			if (frame) {
+				frame.onload = null;
+				frame.src = 'about:blank';
+			}
+		});
+	}
+
+	function finishCompatibility(run) {
+		if (run !== compatRun) return;
+		var warnBlock = $('#bbcs-wiz-test-warn');
+		var okBlock = $('#bbcs-wiz-test-ok');
+		var next = $('#bbcs-wiz-next6');
+		var label = $('.bbcs-wiz-next6-label');
+		var failed = compatFailed.length > 0;
+		var clean = !failed && compatSkipped.length === 0;
+		if (warnBlock) warnBlock.hidden = !failed && compatSlow.length === 0;
+		if (okBlock) okBlock.hidden = !clean;
+		if (next) next.disabled = false;
+		if (label) {
+			if (clean) {
+				label.textContent = compatText('continue');
+			} else {
+				label.textContent = compatText('continue_anyway');
+			}
+		}
+	}
+
+	function failAllRows(report) {
+		['homepage', 'login', 'rest', 'admin'].forEach(function (name) {
+			report(name, { tone: 'bad', text: compatText('start_failed') });
+		});
+	}
+
+	function withoutName(list, name) {
+		return list.filter(function (item) { return item !== name; });
+	}
+
+	function runCompatibilityTests() {
+		compatRun++;
+		var run = compatRun;
+		var settled = false;
+		compatFailed = [];
+		compatSkipped = [];
+		compatSlow = [];
+		resetCompatibilityRows();
+		var warnBlock = $('#bbcs-wiz-test-warn');
+		var okBlock = $('#bbcs-wiz-test-ok');
+		var next = $('#bbcs-wiz-next6');
+		if (warnBlock) warnBlock.hidden = true;
+		if (okBlock) okBlock.hidden = true;
+		if (next) next.disabled = true;
+
+		function report(name, result) {
+			if (!result || run !== compatRun) return;
+			compatFailed = withoutName(compatFailed, name);
+			compatSkipped = withoutName(compatSkipped, name);
+			compatSlow = withoutName(compatSlow, name);
+			setTestRow(name, result.tone, result.text);
+			if (result.tone === 'bad') compatFailed.push(name);
+			if (result.tone === 'warn') compatSkipped.push(name);
+			if (result.retry) compatSlow.push(name);
+			var row = $('.bbcs-wiztest[data-test="' + name + '"]');
+			if (!row) return;
+			row.classList.toggle('is-solve', !!result.solve);
+			var hint = $('.bbcs-wiztest-hint', row);
+			if (hint) hint.hidden = !result.hint;
+			var show = $('.bbcs-wiztest-show', row);
+			if (show) show.hidden = false;
+			setShowLabel(row);
+		}
+
+		function lateReport(name) {
+			return function (result) {
+				report(name, result);
+				if (settled) finishCompatibility(run);
+			};
+		}
 
 		ajax({
 			action: 'bbcs_wizard_compatibility_test',
 			nonce: bbcsSetWizVars.nonce
 		}).then(function (r) {
-			if (!r.success) return;
-			var hasWarnings = false;
-			var results = r.data;
-			for (var testName in results) {
-				if (!results.hasOwnProperty(testName)) continue;
-				var row = $('.bbcs-wiztest[data-test="' + testName + '"]');
-				if (!row) continue;
-				var icon = $('.bbcs-ico', row);
-				if (!icon) continue;
-				var use = $('use', icon);
-				var statusText = $('.bbcs-wiztest-status', row).lastChild;
-				icon.classList.remove('bbcs-ico--spinner');
-				if (results[testName].status === 'ok') {
-					use.setAttribute('href', '#bbcs-i-check');
-					icon.classList.add('bbcs-tx-green');
-					statusText.nodeValue = ' ' + bbcsSetWizVars.i18n.test_passed;
-				} else {
-					use.setAttribute('href', '#bbcs-i-x');
-					icon.classList.add('bbcs-tx-red');
-					statusText.nodeValue = ' ' + bbcsSetWizVars.i18n.test_failed_prefix + (results[testName].message || bbcsSetWizVars.i18n.unknown_error);
-					hasWarnings = true;
-				}
+			if (run !== compatRun) return;
+			if (!r || !r.success || !r.data || !r.data.tests) {
+				failAllRows(report);
+				finishCompatibility(run);
+				return;
 			}
-			var warnBlock = $('#bbcs-wiz-test-warn');
-			var okBlock = $('#bbcs-wiz-test-ok');
-			if (hasWarnings && warnBlock) warnBlock.hidden = false;
-			if (!hasWarnings && okBlock) okBlock.hidden = false;
+			var tests = r.data.tests;
+			var nonce = r.data.status_nonce;
+			var jobs = [
+				{ row: 'homepage', run: function () { return checkPage(run, 'homepage', tests.homepage, nonce, lateReport('homepage')).then(function (result) { report('homepage', result); }); } },
+				{ row: 'login', run: function () { return checkPage(run, 'login', tests.login, nonce, lateReport('login')).then(function (result) { report('login', result); }); } },
+				{ row: 'rest', run: function () { return runRest(tests.rest).then(function (result) { report('rest', result); }); } },
+				{ row: 'admin', run: function () { return probe(tests.admin.url).then(function (res) { report('admin', checkAdmin(res)); }); } }
+			];
+			jobs.reduce(function (chain, job) {
+				return chain.then(function () {
+					if (run !== compatRun) return null;
+					setTestRow(job.row, 'info', compatText('checking'));
+					return job.run();
+				});
+			}, Promise.resolve()).then(function () {
+				settled = true;
+				finishCompatibility(run);
+			});
+		}).catch(function () {
+			if (run !== compatRun) return;
+			failAllRows(report);
+			finishCompatibility(run);
 		});
+	}
+
+	function compatFixTarget() {
+		var order = ['admin', 'rest', 'login', 'homepage'];
+		for (var i = 0; i < order.length; i++) {
+			if (compatFailed.indexOf(order[i]) !== -1) return compatFixStep[order[i]];
+		}
+		return 2;
 	}
 
 	function runTestAttack() {
@@ -223,37 +622,18 @@
 		});
 	}
 
-	function saveRecaptchaAndAdvance() {
-		var btn = $('#bbcs-wiz-next4');
-		if (!btn) return;
-		var orig = btn.innerHTML;
-		btn.disabled = true;
-		btn.innerHTML = '<svg class="bbcs-ico bbcs-ico--sm bbcs-ico--spinner"><use href="#bbcs-i-refresh"></use></svg> ' + (bbcsSetWizVars.i18n.saving || 'Saving...');
+	function fieldValue(sel) {
+		var el = $(sel);
+		return el ? el.value.trim() : '';
+	}
 
-		ajax({
-			action: 'bbcs_wizard_save_recaptcha',
-			nonce: bbcsSetWizVars.nonce,
-			provider: state.selectedRecaptchaProvider,
-			recaptcha_key2: $('#bbcs-wiz-recaptcha-key2') ? $('#bbcs-wiz-recaptcha-key2').value.trim() : '',
-			recaptcha_secret2: $('#bbcs-wiz-recaptcha-secret2') ? $('#bbcs-wiz-recaptcha-secret2').value.trim() : '',
-			recaptcha_key3: $('#bbcs-wiz-recaptcha-key3') ? $('#bbcs-wiz-recaptcha-key3').value.trim() : '',
-			recaptcha_secret3: $('#bbcs-wiz-recaptcha-secret3') ? $('#bbcs-wiz-recaptcha-secret3').value.trim() : '',
-			recaptcha_tresshold: $('#bbcs-wiz-recaptcha-threshold') ? $('#bbcs-wiz-recaptcha-threshold').value : '0.5',
-			recaptcha_check: $('.bbcs-toggle[data-recaptcha-toggle="enable"]') && $('.bbcs-toggle[data-recaptcha-toggle="enable"]').classList.contains('is-on') ? 1 : 0,
-			recaptcha_v3_ipv6_block: $('.bbcs-toggle[data-recaptcha-toggle="ipv6"]') && $('.bbcs-toggle[data-recaptcha-toggle="ipv6"]').classList.contains('is-on') ? 1 : 0
-		}).then(function (r) {
-			btn.disabled = false;
-			btn.innerHTML = orig;
-			if (r.success) {
-				showStep(5);
-			} else {
-				bbcsToast('error', (bbcsSetWizVars.i18n && bbcsSetWizVars.i18n.error_prefix || 'Error: ') + (r.data || 'Unknown error'));
-			}
-		}).catch(function () { btn.disabled = false; btn.innerHTML = orig; });
+	function toggleOn(name) {
+		var el = $('.bbcs-toggle[data-recaptcha-toggle="' + name + '"]');
+		return el && el.classList.contains('is-on') ? 1 : 0;
 	}
 
 	function saveCaptchaAndAdvance() {
-		var btn = $('#bbcs-wiz-next5');
+		var btn = $('#bbcs-wiz-next3');
 		if (!btn) return;
 		var orig = btn.innerHTML;
 		btn.disabled = true;
@@ -262,12 +642,19 @@
 		ajax({
 			action: 'bbcs_wizard_save_captcha',
 			nonce: bbcsSetWizVars.nonce,
-			captcha_mode: state.selectedCaptchaMode
+			captcha_mode: state.selectedCaptchaMode,
+			recaptcha_key2: fieldValue('#bbcs-wiz-recaptcha-key2'),
+			recaptcha_secret2: fieldValue('#bbcs-wiz-recaptcha-secret2'),
+			recaptcha_key3: fieldValue('#bbcs-wiz-recaptcha-key3'),
+			recaptcha_secret3: fieldValue('#bbcs-wiz-recaptcha-secret3'),
+			recaptcha_tresshold: fieldValue('#bbcs-wiz-recaptcha-threshold') || '0.5',
+			recaptcha_check: toggleOn('enable'),
+			recaptcha_v3_ipv6_block: toggleOn('ipv6')
 		}).then(function (r) {
 			btn.disabled = false;
 			btn.innerHTML = orig;
 			if (r.success) {
-				showStep(6);
+				showStep(4);
 			} else {
 				bbcsToast('error', (bbcsSetWizVars.i18n && bbcsSetWizVars.i18n.error_prefix || 'Error: ') + (r.data || 'Unknown error'));
 			}
@@ -275,7 +662,7 @@
 	}
 
 	function saveInitAndAdvance() {
-		var btn = $('#bbcs-wiz-next6');
+		var btn = $('#bbcs-wiz-next4');
 		if (!btn) return;
 		var orig = btn.innerHTML;
 		btn.disabled = true;
@@ -289,7 +676,7 @@
 			btn.disabled = false;
 			btn.innerHTML = orig;
 			if (r.success) {
-				showStep(7);
+				showStep(5);
 			} else {
 				bbcsToast('error', (bbcsSetWizVars.i18n && bbcsSetWizVars.i18n.error_prefix || 'Error: ') + (r.data || 'Unknown error'));
 			}
@@ -335,7 +722,7 @@
 	}
 
 	function saveCacheAndAdvance() {
-		var btn = $('#bbcs-wiz-next7');
+		var btn = $('#bbcs-wiz-next5');
 		if (!btn) return;
 		var orig = btn.innerHTML;
 		btn.disabled = true;
@@ -349,8 +736,7 @@
 			btn.disabled = false;
 			btn.innerHTML = orig;
 			if (r.success) {
-				completeWizard();
-				showStep(8);
+				showStep(6);
 			} else {
 				bbcsToast('error', (bbcsSetWizVars.i18n && bbcsSetWizVars.i18n.error_prefix || 'Error: ') + (r.data || 'Unknown error'));
 			}
@@ -372,8 +758,6 @@
 				if (presetEl) presetEl.textContent = presetNames[state.selectedPreset] || 'Strong';
 				var captchaEl = $('#bbcs-wiz-final-captcha');
 				if (captchaEl) captchaEl.textContent = captchaNames[state.selectedCaptchaMode] || 'Silent Auto-Verify (No Captcha)';
-				var recaptchaEl = $('#bbcs-wiz-final-recaptcha');
-				if (recaptchaEl) recaptchaEl.textContent = recaptchaNames[state.selectedRecaptchaProvider] || 'Not connected';
 				var initEl = $('#bbcs-wiz-final-init');
 				if (initEl) initEl.textContent = initNames[state.selectedInitMode] || 'Regular plugin';
 				var scoreEl = $('#bbcs-wiz-final-score');
@@ -393,29 +777,26 @@
 				applyPreset();
 				return;
 			}
-			if (state.currentStep === 2 && step === 3) {
-				showStep(step);
-				return;
-			}
-			if (state.currentStep === 3 && step >= 4) {
+			if (state.currentStep === 2 && step >= 3) {
 				saveExclusions();
 				showStep(step);
 				return;
 			}
-			if (state.currentStep === 4 && step >= 5) {
-				saveRecaptchaAndAdvance();
-				return;
-			}
-			if (state.currentStep === 5 && step >= 6) {
+			if (state.currentStep === 3 && step >= 4) {
 				saveCaptchaAndAdvance();
 				return;
 			}
-			if (state.currentStep === 6 && step >= 7) {
+			if (state.currentStep === 4 && step >= 5) {
 				saveInitAndAdvance();
 				return;
 			}
-			if (state.currentStep === 7 && step >= 8) {
+			if (state.currentStep === 5 && step >= 6) {
 				saveCacheAndAdvance();
+				return;
+			}
+			if (state.currentStep === 6 && step >= 7) {
+				completeWizard();
+				showStep(step);
 				return;
 			}
 		}
@@ -464,6 +845,12 @@
 		$$('.bbcs-wizcaptcha-radio').forEach(function (radio) {
 			radio.checked = radio.value === modeValue;
 		});
+		var v2Fields = $('[data-recaptcha-fields="v2"]');
+		if (v2Fields) {
+			v2Fields.hidden = modeValue !== '3' && modeValue !== '4';
+			var v2Media = $('[data-captcha-detail="' + modeValue + '"] .bbcs-wizcaptcha-media');
+			if (!v2Fields.hidden && v2Media && v2Fields.parentNode !== v2Media) v2Media.appendChild(v2Fields);
+		}
 		$$('[data-captcha-detail]').forEach(function (detail) {
 			var active = detail.getAttribute('data-captcha-detail') === modeValue;
 			detail.hidden = !active;
@@ -518,23 +905,15 @@
 			});
 		});
 
-		$$('.bbcs-wizcard[data-recaptcha-provider]').forEach(function (card) {
-			card.addEventListener('click', function () {
-				$$('.bbcs-wizcard[data-recaptcha-provider]').forEach(function (c) { c.classList.remove('is-sel'); });
-				card.classList.add('is-sel');
-				state.selectedRecaptchaProvider = card.getAttribute('data-recaptcha-provider');
-				$$('[data-recaptcha-fields]').forEach(function (fields) {
-					fields.hidden = fields.getAttribute('data-recaptcha-fields') !== state.selectedRecaptchaProvider;
-				});
-				saveProgress();
-			});
-		});
-
 		$$('[data-recaptcha-toggle]').forEach(function (toggle) {
 			toggle.addEventListener('click', function () {
 				var on = !toggle.classList.contains('is-on');
 				toggle.classList.toggle('is-on', on);
 				toggle.setAttribute('aria-checked', on ? 'true' : 'false');
+				if (toggle.getAttribute('data-recaptcha-toggle') === 'enable') {
+					var v3Fields = $('[data-recaptcha-fields="v3"]');
+					if (v3Fields) v3Fields.hidden = !on;
+				}
 			});
 		});
 
@@ -573,15 +952,14 @@
 			});
 		});
 
-		// Back buttons for steps 1-7
-		for (var i = 1; i <= 7; i++) {
+		// Back buttons for steps 1-6
+		for (var i = 1; i <= 6; i++) {
 			(function (step) {
 				var btn = $('#bbcs-wiz-back' + step);
 				if (btn) btn.addEventListener('click', function () { goBack(step - 1); });
 			})(i);
 		}
 
-		// Next/Continue buttons for steps 2-6 (step 7 has its own handler that saves first)
 		for (var j = 2; j <= 6; j++) {
 			(function (step) {
 				var btn = $('#bbcs-wiz-next' + step);
@@ -589,9 +967,18 @@
 			})(j);
 		}
 
-		$('#bbcs-wiz-next7') && $('#bbcs-wiz-next7').addEventListener('click', saveCacheAndAdvance);
+		$('#bbcs-wiz-fix-manual') && $('#bbcs-wiz-fix-manual').addEventListener('click', function () { goToStep(compatFixTarget()); });
+		$('#bbcs-wiz-test-retry') && $('#bbcs-wiz-test-retry').addEventListener('click', runCompatibilityTests);
 
-		$('#bbcs-wiz-fix-manual') && $('#bbcs-wiz-fix-manual').addEventListener('click', function () { goToStep(3); });
+		$$('.bbcs-wiztest-show').forEach(function (show) {
+			show.addEventListener('click', function () {
+				var row = show.closest('.bbcs-wiztest');
+				if (!row) return;
+				var open = row.classList.toggle('is-open');
+				if (open && row.classList.contains('is-solve') && row.bbcsSolveOpened) row.bbcsSolveOpened();
+				setShowLabel(row);
+			});
+		});
 
 		// TODO: Add test attack button UI (#bbcs-wiz-run-test) - reserved for future step
 		//$('#bbcs-wiz-run-test') && $('#bbcs-wiz-run-test').addEventListener('click', runTestAttack);
@@ -607,15 +994,6 @@
 		var captchaCard = $('.bbcs-wizcard[data-captcha="' + state.selectedCaptchaMode + '"]');
 		updateCaptchaSelection(state.selectedCaptchaMode);
 		if (captchaCard) captchaCard.classList.add('is-sel');
-
-		var recaptchaCard = $('.bbcs-wizcard[data-recaptcha-provider="' + state.selectedRecaptchaProvider + '"]');
-		if (recaptchaCard) {
-			$$('.bbcs-wizcard[data-recaptcha-provider]').forEach(function (c) { c.classList.remove('is-sel'); });
-			recaptchaCard.classList.add('is-sel');
-		}
-		$$('[data-recaptcha-fields]').forEach(function (fields) {
-			fields.hidden = fields.getAttribute('data-recaptcha-fields') !== state.selectedRecaptchaProvider;
-		});
 
 		var initCard = $('.bbcs-wizcard[data-init="' + state.selectedInitMode + '"]');
 		if (initCard) {
@@ -651,9 +1029,7 @@
 
 		showStep(state.currentStep);
 
-		if (state.currentStep === 2) {
-			runCompatibilityTests();
-		} else if (state.currentStep === 8) {
+		if (state.currentStep === 7) {
 			completeWizard();
 		}
 	}

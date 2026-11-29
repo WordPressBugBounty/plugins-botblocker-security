@@ -1,36 +1,38 @@
 === BotBlocker Security - Complete security platform ===
 Contributors: globusstudio, alukashevych, alexandrkinakh
-Tags: security, firewall, anti-spam, captcha, brute force
+Tags: security, firewall, anti-spam, vulnerabilities, brute force
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.7.12
+Stable tag: 1.7.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Complete security platform for everyday: block bots, brute-force, viruses, spam, fake crawlers. WAF, 2FA, no-malware, proactive defense.
+Complete security for every day: block bots, brute-force, viruses, spam, fake crawlers. Firewall, 2FA, no-malware, proactive defense.
 
 == Description ==
  
-**BotBlocker Security is a complete security platform that blocks 99% of attacks before WordPress loads.** Firewall, bot detection, rate limiting, CAPTCHA, 2FA, analytics, notifications, tools - one plugin replaces your entire security stack: no need for separate firewall, CAPTCHA, 2FA, and anti-spam plugins. No bloat, no monthly fees for core protection.
+**BotBlocker Security is a complete security platform that blocks 99% of attacks before WordPress loads.** Firewall, bot detection, rate limiting, CAPTCHA, 2FA, analytics, notifications and tools in one plugin - no separate firewall, CAPTCHA, 2FA or anti-spam stack. No bloat, no monthly fees for core protection.
 
-If your site is hit by login brute force, spam comments, fake Googlebots, content scrapers, or XML-RPC floods, you are not alone: bots generate over 47% of all web traffic. Most security plugins react after WordPress boots, wasting CPU and memory on every bad request. **BotBlocker stops them at the door - then gives you the analytics, alerts, and tools to understand exactly what it blocked and why.**
+If your site is hit by login brute force, spam comments, fake Googlebots, scrapers or XML-RPC floods, you are not alone: bots generate over 47% of web traffic. Most security plugins react after WordPress boots, wasting CPU and memory on every bad request. **BotBlocker stops them at the door, then shows exactly what it blocked and why.**
 
-Because BotBlocker intercepts traffic before themes and plugins run, it also shields vulnerabilities in your entire plugin and theme stack. Zero-days in contact form plugins, unpatched slider code, outdated e-commerce extensions - attackers never reach the vulnerable code. **BotBlocker is your first and last line of defense, every day.**
+It also protects logins with 2FA, adds CAPTCHA to forms, stops comment spam, scans for malware, sends security headers, forces HTTPS and can show a cookie notice. Modules you do not need stay off.
+
+Intercepting traffic before themes and plugins run also shields vulnerabilities across your stack: zero-days in contact forms, sliders or outdated e-commerce extensions never reach the vulnerable code. **First and last line of defense, every day.**
 
 = Why site owners switch to BotBlocker =
 
-* **Faster than the competition.** Runs on early init through three interception layers, before themes and plugins load. Server load drops during attacks instead of spiking. Zero database queries for returning visitors - pre-generated PHP files with SHA-256 integrity, loaded via native `include`.
-* **One plugin, full security stack.** Firewall, CAPTCHA, 2FA, anti-spam, rate limiting, bot detection - BotBlocker covers virtually every security need a WordPress site has. Most users uninstall 2-3 separate plugins after switching. PRO adds malware scanning, security headers, speed optimization, and behavioral analysis - still one plugin.
-* **Smarter bot detection.** User-Agent signatures (largest blacklist among WordPress plugins) plus additional bot signatures. Header checks including AdBlock detection, incognito mode detection, Canvas/WebGL fingerprinting, and device API verification. Anti-detect scoring with weighted signals catches headless Chrome, Puppeteer, Selenium, and PhantomJS even when they spoof user-agent strings.
+* **Faster than the competition.** Runs on early init through three interception layers, before themes and plugins. Server load drops during attacks instead of spiking. Zero database queries for returning visitors - pre-generated PHP files with SHA-256 integrity.
+* **One plugin, the whole security stack.** Firewall, bot detection, rate limiting, CAPTCHA, 2FA, anti-spam and analytics are in the free core. PRO adds malware scanning, security headers, HTTPS, a cookie notice, behavioral analysis and speed options.
+* **Smarter bot detection.** User-Agent signatures (largest blacklist among WordPress plugins) plus additional bot signatures, header checks (AdBlock, incognito, Canvas/WebGL, device APIs) and weighted anti-detect scoring that catches headless Chrome, Puppeteer, Selenium and PhantomJS even when they spoof user-agent strings.
 * **Smarter CAPTCHA.** Multiple modes including Silent Auto-Verify - zero clicks for humans, hard wall for bots. Proprietary CAPTCHAs defeat AI-based solvers that crack reCAPTCHA for $2-3 per 1,000.
-* **Honest free version.** Full firewall, all CAPTCHA modes, full 2FA, full logging, full Multisite, Redis/Memcached, shortcodes, command palette, Telegram alerts, visual analytics, diagnostic tools. No nag screens, no crippled features.
-* **Privacy-first.** No visitor data leaves your server. GDPR and CCPA compliant out of the box.
+* **Honest free version.** Full firewall, all CAPTCHA modes, 2FA, logging, Multisite, Redis/Memcached, shortcodes, command palette, Telegram alerts, analytics, diagnostics. No nag screens, no crippled features.
+* **Privacy-first.** Minimal data collection. Supports your GDPR/CCPA work; no plugin can guarantee legal compliance. See the [Privacy Policy](https://botblocker.top/privacy-policy/).
 * **Works with everything.** Cloudflare, WP Rocket, LiteSpeed, WooCommerce, Elementor, multisite, IPv6, PHP 7.4 to 8.5.
 
 = 🛡️ Core Firewall (Free) =
 
-* **Three-Layer Architecture** - intercepts traffic at wp-config.php (before WordPress), MU-plugin phase, and main shield. Known threats are blocked before WordPress, plugins, or themes load - saving 30-100ms and 5-20MB RAM per blocked request. Zero-day attacks on other plugins never reach the vulnerable code.
+* **Three-Layer Architecture** - intercepts traffic at wp-config.php (before WordPress), in the MU-plugin phase and in the main shield. Known threats are blocked before WordPress, plugins or themes load.
 * **Web Application Firewall (WAF)** with real-time rule updates via the BotBlocker Threat Defense Feed
 * **User-Agent + additional bot signatures** - largest blacklist among WordPress plugins, covering Scrapy, Selenium, Puppeteer, PhantomJS, curl, wget, Python, Java, Perl, SQL injection tools
 * **Brute force protection** with progressive lockouts - 5 attempts per 15 minutes, escalating bans
@@ -96,13 +98,13 @@ Auto-detects 25+ e-commerce platforms (WooCommerce, Easy Digital Downloads, Sure
 = 📊 Visibility & Control (Free) =
 
 * **Visual dashboard** - KPI cards (Requests, Blocked, Search engines passed, Protection score), hourly bar chart, donut charts (Hosting, Device, Browser, OS)
-* **Dashboard social proof card** - live WordPress.org rating, installs count, ratings, link to WP.org (cached 12h)
+* **Dashboard social proof card** - live WordPress.org rating, installs and ratings, link to WP.org (cached 12h)
 * **Inline IP rule widget** - add IP allow/block rules via AJAX. Bulk import with 4 one-click buttons (IPv4/IPv6 whitelist/blacklist)
 * **Protection Status Checklist** - per-feature toggles with "Enable remaining" bulk action
 * **Health Score gauge** - parameters across categories, levels from Critical (<25) to Secure (≥85), real-time updates
 * **Security presets** - Light, Medium, Strong, Strong API, Full and Emergency - one-click configuration. Plus Default for new installs
 * **Setup Wizard** - under 5 minutes, including Google reCAPTCHA setup
-* **⌘K Command Palette** - Ctrl+K / ⌘K on any admin page to search every setting, tab, and action. 30+ quick-action shortcuts. Near-zero-click configuration
+* **⌘K Command Palette** - Ctrl+K / ⌘K on any admin page to search every setting, tab and action. 30+ quick actions
 * **Interactive analytics** - 8 KPI metrics, donut charts, traffic line chart, world map, top IPs and countries rankings
 * **55 diagnostic event codes** across 12 log categories - exact block reason for every decision
 * **Detailed event log** - IP, country, ASN, User-Agent, browser, OS, device, exact block reason
@@ -110,7 +112,7 @@ Auto-detects 25+ e-commerce platforms (WooCommerce, Easy Digital Downloads, Sure
 * **Admin page header bar** - "Blocked today: X · Total: Y" on every admin page
 * **Admin bar toolbar node** - protection status + Dashboard + Settings links
 * **Configurable retention** with timezone/DST awareness, Daily Summary with incremental aggregation
-* **X-Robots-Tag control** - SEO directives (noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, unavailable_after) on every page BotBlocker lets through; block and challenge pages always carry noindex - no search engine indexing of security barriers
+* **X-Robots-Tag control** - SEO directives (noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, unavailable_after) on allowed pages; block and challenge pages always carry noindex, so search engines never index security barriers
 * **Clean uninstall** - drops all database tables, options, transients, cron hooks, MU-plugin files, uploads/botblocker/. Departure feedback dialog. Zero leftover data
 
 = 📬 Notifications & Alerts (Free) =
@@ -149,7 +151,7 @@ Auto-detects 25+ e-commerce platforms (WooCommerce, Easy Digital Downloads, Sure
 
 = 🚀 PRO Adds (Premium / Pro / Ultimate) =
 
-* **Cloud Threat Intelligence** - 5M+ attack IPs cross-checked globally. Zero-day behavioral and heuristic detection catches unknown attack patterns before signatures exist. VPN, Tor, proxy, ASN, hosting reputation checks.
+* **Cloud Threat Intelligence** - 5M+ attack IPs cross-checked globally. Behavioral and heuristic detection catches unknown attack patterns before signatures exist. VPN, Tor, proxy, ASN and hosting reputation checks.
 * **Early Init Mode** - filtering before WordPress Core loads via wp-config.php boot code. Saves 30-100ms and 5-20MB RAM per blocked request. Multisite-aware, auto-disables if Cloud API inactive. Self-healing runtime files.
 * **Hide Login URL** - custom admin URL slug. Four behaviors on default URL: 403, 404, home redirect, custom redirect. Reserved slug detection prevents page conflicts.
 * **Security Headers** - MU-plugin deployment before plugins load. HSTS, CSP with custom domain whitelist, X-Frame-Options, X-Content-Type-Options, Permissions-Policy. Auto-detects reCAPTCHA Google + BotBlocker API domains in CSP.
@@ -173,7 +175,7 @@ Four plans to match your traffic: **Premium** ($12/month, 25k cloud checks), **P
 * Measured overhead: **+3-15ms** TTFB for cached visitors, **+50-200ms** first-time PTR lookups, **+2-4MB** memory
 * **100+ configurable settings** without affecting performance
 * Redis and Memcached support - free, auto-disables gracefully on connection failure
-* **Cache plugin compatibility** - automatic `DONOTCACHEPAGE` and cache-bypass headers (`Cache-Control: no-store`, `X-LiteSpeed-Cache-Control: no-cache`, `X-Accel-Expires: 0`, `CDN-Cache-Control: no-store, private`, `Surrogate-Control: no-store, max-age=0`) covering PHP caches, Nginx, CDN edge, and surrogate caches in one pass. Works with WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed, Hummingbird, WP Fastest Cache, Cache Enabler, Swift Performance.
+* **Cache plugin compatibility** - automatic `DONOTCACHEPAGE` and cache-bypass headers (`Cache-Control: no-store`, `X-LiteSpeed-Cache-Control: no-cache`, `X-Accel-Expires: 0`, `CDN-Cache-Control: no-store, private`, `Surrogate-Control: no-store, max-age=0`) for PHP caches, Nginx, CDN edge and surrogate caches. Works with WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed, Hummingbird, WP Fastest Cache, Cache Enabler, Swift Performance.
 * **CDN and WAF compatibility** - Cloudflare, Sucuri, Incapsula, AWS CloudFront, Fastly, KeyCDN, StackPath. Multi-header real-IP resolution (CF-Connecting-IP, X-Forwarded-For, X-Real-IP)
 * **DDoS Protection Compatibility** - auto-detects JS-challenges from DDoS-Guard, Stormwall, Qrator. HMAC-signed AJAX responses, Circuit Breaker with retry/backoff. The only WordPress plugin that works correctly behind aggressive DDoS protection without manual configuration.
 * **Fatal Error Hive Mode** - during PHP fatal errors from other plugins or themes, renders an emergency page instead of a white screen, preserving the security barrier.
@@ -181,7 +183,7 @@ Four plans to match your traffic: **Premium** ($12/month, 25k cloud checks), **P
 * **PHP 7.4 – 8.5**, tested across every supported PHP version. **WordPress 5.9 – 7.1**. Linux and Windows.
 * **50+ OS versions detected** - Windows 95–11, macOS, Android, iOS, Chrome OS, Linux distros, HarmonyOS, Fire OS, KaiOS, Tizen, FreeBSD, gaming consoles
 * **50+ browsers identified** - Opera, Edge, Vivaldi, Brave, Samsung Internet, UC Browser, Yandex, DuckDuckGo, Tor, Headless Chrome, Lynx/ELinks, and more
-* GDPR and CCPA compliant - no PII, technical parameters only, Legitimate Interest basis (Art. 6(1)(f))
+* Data protection: limited technical request data, documented handling and retention controls; supports GDPR/CCPA work but does not make a site compliant.
 
 == Installation ==
 
@@ -227,7 +229,7 @@ No. BotBlocker auto-detects your server IP during setup and lets you allowlist a
 
 = Does it collect visitor data? =
 
-No. Only technical request parameters (IP, headers, User-Agent) are analyzed locally on your server. No PII is stored or sent anywhere. GDPR-compliant under Legitimate Interest (Art. 6(1)(f)). CCPA compliant - no PII collection, no data sale. Full details in `docs/PRIVACY.md`.
+It processes limited technical request data needed for security, such as IP address, request headers, User-Agent, and similar connection metadata. Data handling depends on enabled features; see the [Privacy Policy](https://botblocker.top/privacy-policy/) for local processing, optional external services, retention, and recipients. This data can be personal data. The plugin is designed to minimize it, but your site remains responsible for legal basis, notices, retention, and data-subject requests.
 
 = Does it support IPv6? =
 
@@ -286,7 +288,7 @@ Clean uninstall: all database tables are dropped, WordPress options deleted, tra
 
 = Is my visitors' data collected or stored? =
 
-No. BotBlocker Security does **not** collect or process personal data of your visitors. All cloud analysis is performed on technical parameters only (IP, headers, User-Agent). No personally identifiable information is collected, stored, or transmitted to any external service.
+It does not require visitor accounts. It processes limited technical request data for security; the fields and recipients are described in the [Privacy Policy](https://botblocker.top/privacy-policy/). This data can be personal data, and the site owner remains responsible for legal basis, notices, retention, and data-subject requests.
 
 = Where can I find documentation and support? =
 
@@ -307,6 +309,67 @@ Developed and maintained by GLOBUS.studio. Concept, architecture & code - Yevhen
 = Where can I find the glossary? =
 
 New to website security? The words BotBlocker uses, in plain language, are in the [glossary](https://docs.botblocker.top/en/glossary/).
+
+= Which external services does BotBlocker use? =
+
+This plugin can connect to the following external services. Some are used only when the related add-on or setting is enabled.
+
+Site owners remain responsible for their own notices, legal basis, retention, and data-subject requests. No plugin can guarantee legal compliance.
+
+= BotBlocker Cloud API =
+
+* Service: [botblocker.top](https://botblocker.top/), [api.botblocker.top](https://api.botblocker.top/), [globus.studio](https://globus.studio/), [api.globus.studio](https://api.globus.studio/)
+* Reserve API hosts: `botblocker-security.top`, `wordpress-security.top`
+* Purpose: cloud threat intelligence, license and account checks, product and add-on catalog, news, plans, setup materials, support, security notifications.
+* Data: request fingerprints (IP address, User-Agent, HTTP headers), site URL, administrator email, license key, plugin version, support message, deactivation feedback. Exact fields depend on the feature.
+* When: when the related feature or admin screen is used.
+* Terms: [Terms of Service](https://botblocker.top/terms-of-service/)
+* Privacy: [Privacy Policy](https://botblocker.top/privacy-policy/)
+
+= Google reCAPTCHA =
+
+* Service: [google.com/recaptcha](https://www.google.com/recaptcha/)
+* Purpose: CAPTCHA rendering and verification when configured.
+* Data: visitor IP address, reCAPTCHA token, verification response.
+* When: when a protected form or challenge with reCAPTCHA is loaded or submitted.
+* Terms: [Google Terms](https://policies.google.com/terms)
+* Privacy: [Google Privacy Policy](https://policies.google.com/privacy)
+
+= hCaptcha =
+
+* Service: [hcaptcha.com](https://www.hcaptcha.com/)
+* Purpose: CAPTCHA rendering and verification when the hCaptcha add-on is enabled.
+* Data: visitor IP address, hCaptcha token, verification response.
+* When: when a protected form or challenge with hCaptcha is loaded or submitted.
+* Terms: [hCaptcha Terms](https://www.hcaptcha.com/terms)
+* Privacy: [hCaptcha Privacy Policy](https://www.hcaptcha.com/privacy)
+
+= Cloudflare Turnstile =
+
+* Service: [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/)
+* Purpose: CAPTCHA rendering and verification when the Turnstile add-on is enabled.
+* Data: visitor IP address, Turnstile token, verification response.
+* When: when a protected form or challenge with Turnstile is loaded or submitted.
+* Terms: [Cloudflare Website Terms](https://www.cloudflare.com/website-terms/)
+* Privacy: [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/)
+
+= Telegram =
+
+* Service: [telegram.org](https://telegram.org/)
+* Purpose: optional notifications when the Telegram add-on is configured.
+* Data: bot token, chat ID, notification text.
+* When: when a configured notification is sent.
+* Terms: [Telegram Terms](https://telegram.org/tos)
+* Privacy: [Telegram Privacy Policy](https://telegram.org/privacy)
+
+= Pusher =
+
+* Service: [pusher.com](https://pusher.com/)
+* Purpose: optional weekly digest and real-time notifications when the Pusher add-on is configured.
+* Data: app key, channel name, report payload.
+* When: when a configured digest or notification is sent.
+* Terms: [Pusher Terms](https://bird.com/legal/terms)
+* Privacy: [Pusher Privacy Policy](https://bird.com/legal/privacy)
 
 == Screenshots ==
 
@@ -331,6 +394,48 @@ New to website security? The words BotBlocker uses, in plain language, are in th
 19. System Status checklist with the protection score and active layers
 
 == Changelog ==
+
+= 1.7.13 =
+Add WP Abilities to list, install, update, enable, disable and delete add-ons, with the PRO gate, confirmation tokens, dry-run and rate limiting
+Add an Azerbaijani translation of the admin interface, selectable in the language switcher
+Add Belarusian interface translation with its own language-switcher entry
+Show a live preview of the selected Captcha mode on the Captcha settings page, so you see what visitors get before you save
+Add an MCP Abilities shortcut to the dashboard that opens the WP Abilities API panel, where security management, attack analysis and other BotBlocker actions can be published to MCP and AI clients
+Add a strict "Trust Only Gateway Endpoints" payment option, off in every preset, that allows the payment bypass only on known gateway paths; custom callback paths may stop working
+Turn on Google reCAPTCHA v2 from Integrations in either flow: checkbox only, or checkbox followed by a "Go to website" button
+Support right-to-left locales in the admin interface, shield and 2FA pages, HTML email and the anti-spam notice, while IP addresses and user agents stay left to right
+Turn Rate Limit and Brute Force protection on or off from the Status card in the sidebar
+Make add-on cards show their state at a glance: green for enabled, red for disabled, own accents for updates and conflicts, and a muted dashed style for available ones
+Show add-on cards on the Marketplace page by state: enabled first, then installed but disabled, then available to install, sorted by name inside each group
+Show the Add-ons shortcut on the dashboard as a large primary tile that lists key add-on features such as early init, admin hiding, malware scanning and page cache
+Allow setting the page cache lifespan in minutes, hours or days instead of hours only
+Show BotBlocker as a complete security platform in the plugin listing, setup wizard and user guide, with bot filtering as the strongest layer
+Send only the frontend header set to cached pages, so a cached answer never gets the looser admin CSP, and refresh the stored set when the header settings change
+Send the management-links and Cloud API expiry emails in the site language instead of always in English
+Move the setup wizard compatibility check to the last step and test pages as a new visitor sees them, showing why a page failed and asking you to solve the CAPTCHA visitors get
+Ask for Google reCAPTCHA keys on the Setup Wizard Captcha step instead of a separate step, and let reCAPTCHA v3 run as an extra check next to any Captcha mode
+Fix missing Update button on installed add-on cards when the catalog loads in the background
+Reject unknown IP rule values and malformed rows on import, ignore imported read-only flags, and make IPv6 rules round-trip cleanly through export and import
+Fix other add-ons' settings pages showing empty while AI Anti-Spam is active
+Make default settings and fallbacks match the Balanced preset, so a missing settings row no longer gives stricter rate limits or another CAPTCHA mode than the admin screens show
+Allow only network administrators to apply behavior presets on a network-active multisite, since presets write network-wide settings
+Block pages show a live unlock countdown for short bans, rounded days or weeks for longer bans, and a message for permanent bans
+Fix the missing unlock countdown on the block page for temporary bans
+Fix PHP 8.6 deprecation notices from the admin language selector
+Return a 403 status instead of an empty 200 response when an early block finds no valid visitor IP address
+Make the page cache state ability follow the same rules as the cache, including cookies, URL masks, multisite prefixes and permalink style, and let the purge ability accept a relative path
+Update the cleanup schedule when the cache settings are saved, so a shorter lifespan takes effect right away
+Fix a WP-CLI sync that left the cache disabled in its config, so pages were stored but never served
+Update the cached footer stamp when the site timezone or the date and time format changes
+Keep the cache enable switch when settings are saved while the Early Init gate is off, so the cache resumes when the gate is back
+Never cache the custom login address configured by the Hide Admin URL add-on, so the login form with its nonce cannot be served from the page cache
+Make the page cache use the WordPress mobile detection when it keeps separate mobile pages, so each device gets the variant WordPress would choose
+Send the security headers on early cache hits, so a cached page keeps HSTS, CSP, nosniff, Referrer-Policy and the other headers set by BotBlocker and the Security Headers add-on
+Update the cache when the site address changes, so a moved site serves its new host and drops pages stored for the old one
+Keep timed rule expiries in the site timezone, show the browser time next to it when the zones differ, and default new rules to tomorrow
+Keep the selected Rules tab visible on narrow screens when opening a direct link or switching tabs
+Fix image uploads failing on WordPress 7.2 when the Security Headers add-on is enabled
+Show the add-on CAPTCHA name, such as Cloudflare Turnstile, on the Protection Test page instead of Unknown
 
 = 1.7.12 =
 Reject HTML, SVG and other active markup uploads that would run in the site origin

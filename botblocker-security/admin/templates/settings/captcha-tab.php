@@ -170,6 +170,38 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
 					<?php
 				} )
 				->render();
+
+			$previews = array_intersect_key( BotBlockerUI::captcha_mode_previews( (int) $pkg ), $mode_options );
+			SettingsGroup::make()
+				->withTitle( __( 'Preview', 'botblocker-security' ) )
+				->withItems( static function () use ( $previews, $mode_options, $cm ): void {
+					?>
+					<div class="bbcs-captcha-preview" data-bbcs-captcha-preview>
+						<?php foreach ( $previews as $mode_id => $preview ) : ?>
+							<?php
+							$is_current = (string) $mode_id === (string) $cm;
+							$label      = $mode_options[ $mode_id ];
+							if ( is_array( $label ) ) {
+								$label = isset( $label['label'] ) ? $label['label'] : '';
+							}
+							?>
+							<div class="bbcs-captcha-preview-item" data-captcha-preview="<?php echo (int) $mode_id; ?>"<?php echo $is_current ? '' : ' hidden'; ?>>
+								<div class="bbcs-captcha-preview-media">
+									<?php if ( '' !== $preview['video'] ) : ?>
+										<video class="bbcs-captcha-preview-video" muted loop playsinline preload="<?php echo $is_current ? 'auto' : 'none'; ?>"<?php echo $is_current ? ' autoplay' : ''; ?> src="<?php echo esc_url( $preview['video'] ); ?>"></video>
+									<?php elseif ( '' !== $preview['image'] ) : ?>
+										<img class="bbcs-captcha-preview-image" src="<?php echo esc_url( $preview['image'] ); ?>" alt="<?php echo esc_attr( (string) $label ); ?>" loading="lazy" />
+									<?php else : ?>
+										<svg class="bbcs-captcha-preview-placeholder bbcs-ico"><use href="#bbcs-i-captcha"></use></svg>
+									<?php endif; ?>
+								</div>
+								<p class="bbcs-captcha-preview-desc"><?php echo esc_html( $preview['description'] ); ?></p>
+							</div>
+						<?php endforeach; ?>
+					</div>
+					<?php
+				} )
+				->render();
 			?>
 		</div>
 	</div>

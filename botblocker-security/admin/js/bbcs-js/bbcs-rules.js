@@ -350,7 +350,7 @@
         reader.readAsText(file);
     }
 
-    $(document).ready(function () {
+    $(function () {
         initializeRulesTable();
 
         $(document).on('bbcs:tab-changed', function (e, data) {
@@ -384,6 +384,7 @@
             } else {
                 $wrapper.show();
                 $expires.prop('required', true);
+                window.bbcsExpiry.update($expires[0]);
             }
         });
 
@@ -427,11 +428,6 @@
                     if (response.success) {
                         var data = response.data;
 
-                        var expiresTimestamp = data.expires;
-                        var expiresFormattedDate = new Date(
-                            expiresTimestamp * 1000
-                        ).toISOString().slice(0, 16);
-
                         $("#editRuleForm").find('[name="id"]').val(data.id);
                         $("#editRuleForm").find('[name="type"]').val(data.type);
                         $("#editRuleForm")
@@ -443,9 +439,10 @@
                             .find('[name="comment"]')
                             .val(data.comment);
                         $("#editRuleForm").find('[name="rule"]').val(data.rule);
-                        $("#editRuleForm")
+                        const expiryInput = $("#editRuleForm")
                             .find('[name="expires"]')
-                            .val(expiresFormattedDate);
+                            .val(data.expires_local)[0];
+                        window.bbcsExpiry.update(expiryInput);
                         $("#editRuleModal").modal("show");
                     } else {
                         bbcsRulesToast('error', bbcsRulesL10n.failed_load + response.data);
@@ -481,19 +478,7 @@
         $("#bbcs_rules_add").on("click", function () {
             $("#createRuleModal").modal("show");
 
-            const form = document.getElementById("createRuleForm");
-            const expiresInput = form.querySelector("#expires");
-            const now = new Date();
-            now.setDate(now.getDate() + 1);
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, "0");
-            const day = String(now.getDate()).padStart(2, "0");
-            const hours = String(now.getHours()).padStart(2, "0");
-            const minutes = String(now.getMinutes()).padStart(2, "0");
-
-            const formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`;
-
-            expiresInput.value = formattedDate;
+            window.bbcsExpiry.prefill(document.querySelector('#createRuleForm [name="expires"]'));
         });
 
         function setDefaultExpiresValue() {}
@@ -660,16 +645,7 @@
                 var activeTab = $('.bbcs-tab.is-active').data('tab');
                 if (activeTab === 'Rules') {
                     $("#createRuleModal").modal("show");
-                    var form = document.getElementById("createRuleForm");
-                    var expiresInput = form.querySelector("#expires");
-                    var now = new Date();
-                    now.setDate(now.getDate() + 1);
-                    var year = now.getFullYear();
-                    var month = String(now.getMonth() + 1).padStart(2, "0");
-                    var day = String(now.getDate()).padStart(2, "0");
-                    var hours = String(now.getHours()).padStart(2, "0");
-                    var minutes = String(now.getMinutes()).padStart(2, "0");
-                    expiresInput.value = year + "-" + month + "-" + day + "T" + hours + ":" + minutes;
+                    window.bbcsExpiry.prefill(document.querySelector('#createRuleForm [name="expires"]'));
                 }
             });
 

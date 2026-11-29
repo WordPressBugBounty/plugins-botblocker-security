@@ -5,6 +5,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
 }
 
+if ( ! class_exists( 'BotBlockerDirection' ) ) {
+	require_once dirname( __DIR__ ) . '/class-botblocker-direction.php';
+}
+
 class BotBlockerMailer {
 
 	public static function getEmail( $user_id ): string {
@@ -41,29 +45,27 @@ class BotBlockerMailer {
 		$off_url     = self::getOffUrl();
 		$on_url      = self::getOnUrl();
 
-		$subject = 'BotBlocker Management Links';
+		$subject = __( 'BotBlocker Management Links', 'botblocker-security' );
 
-		$message = "
-        <html>
-        <head>
-            <title>Manage BotBlocker Settings</title>
-        </head>
-        <body>
-            <p>Hello,</p>
-            <p>Below are the links to manage the BotBlocker settings on your site:</p>
-            <ul>
-                <li><b>Temporary Disable:</b> You can temporarily disable BotBlocker for the current request. Add this parameter to any site URL: <br>
-                    <a href='{$disable_url}'>{$disable_url}</a></li>
-                <li><b>Turn Off BotBlocker:</b> Use this link to permanently disable BotBlocker: <br>
-                    <a href='{$off_url}'>{$off_url}</a></li>
-                <li><b>Turn On BotBlocker:</b> Use this link to enable BotBlocker again: <br>
-                    <a href='{$on_url}'>{$on_url}</a></li>
-            </ul>
-            <p>Best regards,</p>
-            <p>BotBlocker Team</p>
-        </body>
-        </html>
-    ";
+		$bbcs_direction = BotBlockerDirection::mail();
+		$bbcs_links     = array(
+			array( __( 'Temporary Disable:', 'botblocker-security' ), __( 'You can temporarily disable BotBlocker for the current request. Add this parameter to any site URL:', 'botblocker-security' ), $disable_url ),
+			array( __( 'Turn Off BotBlocker:', 'botblocker-security' ), __( 'Use this link to permanently disable BotBlocker:', 'botblocker-security' ), $off_url ),
+			array( __( 'Turn On BotBlocker:', 'botblocker-security' ), __( 'Use this link to enable BotBlocker again:', 'botblocker-security' ), $on_url ),
+		);
+		$bbcs_items     = '';
+		foreach ( $bbcs_links as $bbcs_link ) {
+			$bbcs_items .= '<li><b>' . esc_html( $bbcs_link[0] ) . '</b> ' . esc_html( $bbcs_link[1] ) . ' <br><a href="' . esc_url( $bbcs_link[2] ) . '">' . esc_html( $bbcs_link[2] ) . '</a></li>';
+		}
+
+		$message = '<html dir="' . esc_attr( $bbcs_direction['dir'] ) . '" lang="' . esc_attr( $bbcs_direction['lang'] ) . '">'
+			. '<head><title>' . esc_html__( 'Manage BotBlocker Settings', 'botblocker-security' ) . '</title></head>'
+			. '<body>'
+			. '<p>' . esc_html__( 'Hello,', 'botblocker-security' ) . '</p>'
+			. '<p>' . esc_html__( 'Below are the links to manage the BotBlocker settings on your site:', 'botblocker-security' ) . '</p>'
+			. '<ul>' . $bbcs_items . '</ul>'
+			. self::signature()
+			. '</body></html>';
 
 		$headers = array(
 			'Content-Type: text/html; charset=UTF-8',
@@ -88,20 +90,19 @@ class BotBlockerMailer {
 			return false;
 		}
 
-		$subject = $expired ? 'Your BotBlocker Cloud API connection has Expired' : 'Your BotBlocker Cloud API connection is Expiring Soon';
-		$message = "
-        <html>
-        <head>
-            <title>BotBlocker Cloud API Connection Expiration Notice</title>
-        </head>
-        <body>
-            <p>Hello,</p>
-            <p>{$message}</p>
-            <p>Best regards,</p>
-            <p>BotBlocker Team</p>
-        </body>
-        </html>
-    ";
+		if ( $expired ) {
+			$subject = __( 'Your BotBlocker Cloud API connection has Expired', 'botblocker-security' );
+		} else {
+			$subject = __( 'Your BotBlocker Cloud API connection is Expiring Soon', 'botblocker-security' );
+		}
+		$bbcs_direction = BotBlockerDirection::mail();
+		$message        = '<html dir="' . esc_attr( $bbcs_direction['dir'] ) . '" lang="' . esc_attr( $bbcs_direction['lang'] ) . '">'
+			. '<head><title>' . esc_html__( 'BotBlocker Cloud API Connection Expiration Notice', 'botblocker-security' ) . '</title></head>'
+			. '<body>'
+			. '<p>' . esc_html__( 'Hello,', 'botblocker-security' ) . '</p>'
+			. '<p>' . esc_html( $message ) . '</p>'
+			. self::signature()
+			. '</body></html>';
 
 		$headers = array(
 			'Content-Type: text/html; charset=UTF-8',
@@ -115,5 +116,9 @@ class BotBlockerMailer {
 		}
 
 		return $email_sent;
+	}
+
+	private static function signature(): string {
+		return '<p>' . esc_html__( 'Best regards,', 'botblocker-security' ) . '</p><p>' . esc_html__( 'BotBlocker Team', 'botblocker-security' ) . '</p>';
 	}
 }

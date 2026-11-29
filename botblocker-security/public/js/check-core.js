@@ -366,6 +366,10 @@ function botblocker_captcha_render() {
         return;
     }
     if (typeof renderCaptcha === 'function') {
+        if (bbcsJsData.selfTest) {
+            var bbcsTestTag = document.querySelector('meta[name="bbcs-selftest-page"]');
+            if (bbcsTestTag) bbcsTestTag.setAttribute('content', 'captcha');
+        }
         window.__bbcs_hp_t = Date.now();
         renderCaptcha();
     }

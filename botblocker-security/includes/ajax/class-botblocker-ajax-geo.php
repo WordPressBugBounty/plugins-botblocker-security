@@ -24,7 +24,7 @@ class BotBlockerAjaxGeo {
 
 
 		$start  = isset( $_POST['start'] ) ? absint( wp_unslash( $_POST['start'] ) ) : 0;
-		$length = isset( $_POST['length'] ) ? absint( wp_unslash( $_POST['length'] ) ) : 10;
+		$length = isset( $_POST['length'] ) ? min( absint( wp_unslash( $_POST['length'] ) ), 500 ) : 10;
 		$draw   = isset( $_POST['draw'] ) ? absint( wp_unslash( $_POST['draw'] ) ) : 0;
 		$search = isset( $_POST['search']['value'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['search']['value'] ) ) ) : '';
 

@@ -4,13 +4,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return static function ( Botblocker_SetupWizard_ViewModel $d ): void { ?>
-	<div class="bbcs-wizstep" data-step="7">
+	<div class="bbcs-wizstep" data-step="5">
 		<h2 class="bbcs-wiztitle"><?php esc_html_e( 'Performance optimization', 'botblocker-security' ); ?></h2>
 		<p class="bbcs-wizsub"><?php esc_html_e( 'Caching for faster security checks', 'botblocker-security' ); ?></p>
 
 		<div class="bbcs-wizcards">
 			<div class="bbcs-wizcard" data-cache="redis">
-				<span class="bbcs-cache-status" style="position:absolute;top:8px;right:8px;font-size:var(--bbcs-fs-sm);color:var(--bbcs-tx3);display:flex;align-items:center;gap:4px"><svg class="bbcs-ico bbcs-ico--sm bbcs-ico--spinner"><use href="#bbcs-i-refresh"></use></svg></span>
+				<span class="bbcs-cache-status" style="position:absolute;top:8px;inset-inline-end:8px;font-size:var(--bbcs-fs-sm);color:var(--bbcs-tx3);display:flex;align-items:center;gap:4px"><svg class="bbcs-ico bbcs-ico--sm bbcs-ico--spinner"><use href="#bbcs-i-refresh"></use></svg></span>
 				<div class="bbcs-wizcard-ic"><svg class="bbcs-ico"><use href="#bbcs-i-bolt"></use></svg></div>
 				<div class="bbcs-wizcard-title">Redis</div>
 				<div class="bbcs-wizcard-sub"><?php esc_html_e( 'Ultra-fast in-memory cache. Best performance.', 'botblocker-security' ); ?></div>
@@ -22,7 +22,7 @@ return static function ( Botblocker_SetupWizard_ViewModel $d ): void { ?>
 			</div>
 
 			<div class="bbcs-wizcard" data-cache="memcached">
-				<span class="bbcs-cache-status" style="position:absolute;top:8px;right:8px;font-size:var(--bbcs-fs-sm);color:var(--bbcs-tx3);display:flex;align-items:center;gap:4px"><svg class="bbcs-ico bbcs-ico--sm bbcs-ico--spinner"><use href="#bbcs-i-refresh"></use></svg></span>
+				<span class="bbcs-cache-status" style="position:absolute;top:8px;inset-inline-end:8px;font-size:var(--bbcs-fs-sm);color:var(--bbcs-tx3);display:flex;align-items:center;gap:4px"><svg class="bbcs-ico bbcs-ico--sm bbcs-ico--spinner"><use href="#bbcs-i-refresh"></use></svg></span>
 				<div class="bbcs-wizcard-ic"><svg class="bbcs-ico"><use href="#bbcs-i-server"></use></svg></div>
 				<div class="bbcs-wizcard-title">Memcached</div>
 				<div class="bbcs-wizcard-sub"><?php esc_html_e( 'High-performance distributed caching system.', 'botblocker-security' ); ?></div>
@@ -50,8 +50,8 @@ return static function ( Botblocker_SetupWizard_ViewModel $d ): void { ?>
 		</div>
 
 		<div class="bbcs-wizcta">
-			<button class="bbcs-btn bbcs-btn--lg" id="bbcs-wiz-back7"><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-arrowL"></use></svg> <?php esc_html_e( 'Back', 'botblocker-security' ); ?></button>
-			<button class="bbcs-btn bbcs-btn--pri bbcs-btn--lg" id="bbcs-wiz-next7"><?php esc_html_e( 'Continue', 'botblocker-security' ); ?> <svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-arrowR"></use></svg></button>
+			<button class="bbcs-btn bbcs-btn--lg" id="bbcs-wiz-back5"><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-arrowL"></use></svg> <?php esc_html_e( 'Back', 'botblocker-security' ); ?></button>
+			<button class="bbcs-btn bbcs-btn--pri bbcs-btn--lg" id="bbcs-wiz-next5"><?php esc_html_e( 'Continue', 'botblocker-security' ); ?> <svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-arrowR"></use></svg></button>
 		</div>
 	</div>
 <?php };

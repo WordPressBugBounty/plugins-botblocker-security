@@ -232,7 +232,7 @@ return static function (Botblocker_RulesViewModel $data): void {
 			<button type="button" class="bbcs-btn bbcs-btn--sm bbcs-btn--danger" id="bbcs_geo_clear_all"><svg class="bbcs-ico bbcs-ico--xs">
 					<use href="#bbcs-i-trash"></use>
 				</svg><?php esc_html_e('Clear all', 'botblocker-security'); ?></button>
-			<div class="bbcs-row bbcs-g-2" style="margin-left:auto;">
+			<div class="bbcs-row bbcs-g-2" style="margin-inline-start:auto;">
 				<?php echo Base::help( '', BotBlockerDocs::page( 'rules-geo-asn', 'geo' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
 				<a href="<?php echo esc_url( $data->mu_geo_url ); ?>" class="bbcs-btn bbcs-btn--sm">
 					<svg class="bbcs-ico bbcs-ico--xs"><use href="#bbcs-i-shield"></use></svg>

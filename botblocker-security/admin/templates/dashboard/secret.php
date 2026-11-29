@@ -27,7 +27,7 @@ return static function ( Botblocker_DashboardViewModel $data ): void {
 		<div class="bbcs-modal">
 			<div class="bbcs-modal-header">
 				<div class="bbcs-modal-title">
-					<svg class="bbcs-ico bbcs-ico--sm" style="margin-right:var(--bbcs-sp-1);"><use href="#bbcs-i-key"></use></svg>
+					<svg class="bbcs-ico bbcs-ico--sm" style="margin-inline-end:var(--bbcs-sp-1);"><use href="#bbcs-i-key"></use></svg>
 					<?php esc_html_e( 'Security action links', 'botblocker-security' ); ?>
 					<?php echo Base::help( '', BotBlockerDocs::page( 'recovery-secrets', 'security-action-links' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
 				</div>

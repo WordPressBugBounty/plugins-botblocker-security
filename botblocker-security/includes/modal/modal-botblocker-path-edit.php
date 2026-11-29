@@ -50,7 +50,7 @@ use BotBlocker\Component\Base;
 								<span class="bbcs-label-input"><?php esc_html_e( 'Path (URL)', 'botblocker-security' ); ?></span><?php echo Base::help( __( 'Path substring or pattern to match', 'botblocker-security' ), BotBlockerDocs::url( 'paths-url' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
 								</div>
 								<div class="bbcs_text_input_inner">
-									<textarea class="bbcs_text_input_input" id="search" name="search" rows="3" required></textarea>
+									<textarea class="bbcs_text_input_input bbcs-ltr" id="search" name="search" rows="3" required></textarea>
 								</div>
 							</div>
 						</div>

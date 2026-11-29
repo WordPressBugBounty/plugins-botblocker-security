@@ -835,7 +835,7 @@ trait BotBlockerRulesTrait {
 		}
 		$hotSign = $this->effective_sign( $entry[0] );
 		if ( $hotSign === BBCS_RULE_BLOCK ) {
-			$this->redirect_to_block( 6, 'BLOCK by hot-ban: ' . $this->ip );
+			$this->redirect_to_block( 6, 'BLOCK by hot-ban: ' . $this->ip, array( 'expires' => (int) $entry[1] ) );
 			return true;
 		}
 		if ( $hotSign === BBCS_RULE_DARK ) {

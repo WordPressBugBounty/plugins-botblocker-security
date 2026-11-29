@@ -326,6 +326,7 @@ class BotBlockerSnav {
 									array( __( 'Log Payment Bypass Events', 'botblocker-security' ), 'payment_bypass_log' ),
 									array( __( 'Strict Webhook Validation (POST only)', 'botblocker-security' ), 'payment_strict_method' ),
 									array( __( 'Enforce IP / ASN Rules for Payment Callbacks', 'botblocker-security' ), 'payment_keep_ip_rules' ),
+									array( __( 'Trust Only Gateway Endpoints (strict)', 'botblocker-security' ), 'payment_endpoint_only' ),
 								),
 							),
 						),

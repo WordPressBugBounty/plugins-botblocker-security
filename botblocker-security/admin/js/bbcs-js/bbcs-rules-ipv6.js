@@ -90,9 +90,9 @@
                 columns: [
                     { data: "id", visible: false },
                     { data: "priority", width: "50px" },
-                    { data: "ip", width: "80px" },
-                    { data: "rule", width: "80px" },
-                    { data: "expires", width: "100px" },
+                    { data: "ip", width: "80px", className: "bbcs-ltr" },
+                    { data: "rule", width: "80px", className: "bbcs-ltr" },
+                    { data: "expires", width: "100px", className: "bbcs-ltr" },
                     { data: "comment", width: "100px", render: function(data) { return bbcsRenderReasonComment(data); } },
                     {
                         data: null,
@@ -253,7 +253,7 @@
         reader.readAsText(file);
     }
 
-    $(document).ready(function () {
+    $(function () {
         $('a[data-bs-toggle="tab"]').on("shown.bs.tab", function (e) {
             var target = $(e.target).attr("href");
             if (target === "#bbcs_IPv6_list") {
@@ -299,12 +299,6 @@
                     if (response.success) {
                         var data = response.data;
 
-                        var expiresTimestamp = data.expires;
-                        var expiresFormattedDate = new Date(
-                            expiresTimestamp * 1000
-                        )
-                            .toISOString()
-                            .slice(0, 16);
                     
                         $("#editIPv6Form").find('[name="id"]').val(data.id);
                         $("#editIPv6Form")
@@ -315,9 +309,10 @@
                             .find('[name="comment"]')
                             .val(data.comment);
                         $("#editIPv6Form").find('[name="rule"]').val(data.rule);
-                        $("#editIPv6Form")
+                        const expiryInput = $("#editIPv6Form")
                             .find('[name="expires"]')
-                            .val(expiresFormattedDate);
+                            .val(data.expires_local)[0];
+                        window.bbcsExpiry.update(expiryInput);
                         $("#editIPv6Modal").modal("show");
                     } else {
                         window.bbcsRulesToast('error', bbcsIpv6L10n.failed_load + response.data);
@@ -381,19 +376,7 @@
         $("#bbcs_ipv6_add").on("click", function () {
             $("#addIPv6Modal").modal("show");
 
-            const form = document.getElementById("addIPv6Form");
-            const expiresInput = form.querySelector("#addExpires");
-            const now = new Date();
-            now.setDate(now.getDate() + 1); 
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, "0");
-            const day = String(now.getDate()).padStart(2, "0");
-            const hours = String(now.getHours()).padStart(2, "0");
-            const minutes = String(now.getMinutes()).padStart(2, "0");
-
-            const formattedDate = `${year}-${month}-${day}T${hours}:${minutes}`;
-
-            expiresInput.value = formattedDate;
+            window.bbcsExpiry.prefill(document.querySelector('#addIPv6Form [name="expires"]'));
         });
 
         $("#addIPv6Form").on("submit", function (e) {
@@ -614,16 +597,7 @@
                 var activeTab = $('.bbcs-tab.is-active').data('tab');
                 if (activeTab === 'IPv6 List') {
                     $("#addIPv6Modal").modal("show");
-                    var form = document.getElementById("addIPv6Form");
-                    var expiresInput = form.querySelector("#addExpires");
-                    var now = new Date();
-                    now.setDate(now.getDate() + 1);
-                    var year = now.getFullYear();
-                    var month = String(now.getMonth() + 1).padStart(2, "0");
-                    var day = String(now.getDate()).padStart(2, "0");
-                    var hours = String(now.getHours()).padStart(2, "0");
-                    var minutes = String(now.getMinutes()).padStart(2, "0");
-                    expiresInput.value = year + "-" + month + "-" + day + "T" + hours + ":" + minutes;
+                    window.bbcsExpiry.prefill(document.querySelector('#addIPv6Form [name="expires"]'));
                 }
             });
 

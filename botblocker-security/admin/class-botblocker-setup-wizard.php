@@ -29,7 +29,6 @@ class BotBlocker_SetupWizard {
 		add_action( 'wp_ajax_bbcs_wizard_save_preset', array( $this, 'ajax_save_preset' ) );
 		add_action( 'wp_ajax_bbcs_wizard_compatibility_test', array( $this, 'ajax_compatibility_test' ) );
 		add_action( 'wp_ajax_bbcs_wizard_save_exclusions', array( $this, 'ajax_save_exclusions' ) );
-		add_action( 'wp_ajax_bbcs_wizard_save_recaptcha', array( $this, 'ajax_save_recaptcha' ) );
 		add_action( 'wp_ajax_bbcs_wizard_save_captcha', array( $this, 'ajax_save_captcha' ) );
 		add_action( 'wp_ajax_bbcs_wizard_save_init_mode', array( $this, 'ajax_save_init_mode' ) );
 		add_action( 'wp_ajax_bbcs_wizard_check_cache', array( $this, 'ajax_check_cache' ) );
@@ -219,18 +218,48 @@ class BotBlocker_SetupWizard {
 						'reports_url'        => $reports_url,
 						'current_ip'         => $current_ip,
 						'site_url'           => home_url( '/' ),
-						'recaptcha_provider' => $vm ? $vm->recaptcha_provider : 'none',
 						'i18n'               => array(
 							'confirm_apply_defaults' => __( 'Are you sure? We will apply the default settings (Balanced).', 'botblocker-security' ),
 							'error_prefix'           => __( 'Error: ', 'botblocker-security' ),
 							'unknown_error'          => __( 'Unknown error', 'botblocker-security' ),
 							'ajax_error'             => __( 'AJAX error', 'botblocker-security' ),
-							'ajax_error_compat'      => __( 'AJAX error during compatibility test', 'botblocker-security' ),
 							'ajax_error_captcha'     => __( 'AJAX error during captcha save', 'botblocker-security' ),
 							'ajax_error_init'        => __( 'AJAX error during init mode save', 'botblocker-security' ),
 							'ajax_error_cache'       => __( 'AJAX error during cache save', 'botblocker-security' ),
-							'test_passed'            => __( 'Passed', 'botblocker-security' ),
 							'test_failed_prefix'     => __( 'Test failed: ', 'botblocker-security' ),
+							'compat'                 => array(
+								'checking'        => __( 'Checking...', 'botblocker-security' ),
+								'waiting'         => __( 'Waiting', 'botblocker-security' ),
+								'show'            => __( 'Show', 'botblocker-security' ),
+								'hide'            => __( 'Hide', 'botblocker-security' ),
+								'continue'        => __( 'Continue', 'botblocker-security' ),
+								'continue_anyway' => __( 'Continue anyway', 'botblocker-security' ),
+								'page_open'       => __( 'Opens without verification', 'botblocker-security' ),
+								'page_checked'    => __( 'Opens after verification', 'botblocker-security' ),
+								'page_solved'     => __( 'Opens after the captcha', 'botblocker-security' ),
+								'page_solve'      => __( 'Visitors see a captcha. Solve it to finish the check', 'botblocker-security' ),
+								'solve'           => __( 'Solve', 'botblocker-security' ),
+								'not_checked'     => __( 'Not checked', 'botblocker-security' ),
+								'page_no_preview' => __( 'Not checked: the site blocks previews', 'botblocker-security' ),
+								'login_no_form'   => __( 'Login form did not appear', 'botblocker-security' ),
+								'page_blocked'    => __( 'BotBlocker blocks new visitors here', 'botblocker-security' ),
+								'captcha_expired' => __( 'The captcha expired. Solve the new one', 'botblocker-security' ),
+								'rest_challenge'  => __( 'Protected. Apps that use it without logging in get a verification', 'botblocker-security' ),
+								/* translators: %s: error code returned by the REST API */
+								'rest_other_block' => __( 'Another plugin or setting blocks the API for visitors (%s). A BotBlocker Allow rule will not change that', 'botblocker-security' ),
+								'rest_ok'         => __( 'Responds', 'botblocker-security' ),
+								'admin_ok'        => __( 'Opens', 'botblocker-security' ),
+								/* translators: %s: HTTP status code */
+								'http'            => __( 'HTTP %s', 'botblocker-security' ),
+								'timeout'         => __( 'Slow response, not checked', 'botblocker-security' ),
+								'no_response'     => __( 'No response', 'botblocker-security' ),
+								'challenge_stuck' => __( 'Verification did not finish', 'botblocker-security' ),
+								'verify_failed'   => __( 'Verification failed', 'botblocker-security' ),
+								'rest_no_data'    => __( 'Did not return API data', 'botblocker-security' ),
+								'admin_login'     => __( 'Redirected to the login screen', 'botblocker-security' ),
+								'admin_blocked'   => __( 'Dashboard did not open', 'botblocker-security' ),
+								'start_failed'    => __( 'Could not start the check', 'botblocker-security' ),
+							),
 							'saving'                 => __( 'Saving...', 'botblocker-security' ),
 							'apply_preset'           => __( 'Apply preset', 'botblocker-security' ),
 						),
@@ -280,20 +309,18 @@ class BotBlocker_SetupWizard {
 								<span class="bbcs-wizdot" data-dot="4">5</span><span class="bbcs-wizline" data-line="4"></span>
 								<span class="bbcs-wizdot" data-dot="5">6</span><span class="bbcs-wizline" data-line="5"></span>
 								<span class="bbcs-wizdot" data-dot="6">7</span><span class="bbcs-wizline" data-line="6"></span>
-								<span class="bbcs-wizdot" data-dot="7">8</span><span class="bbcs-wizline" data-line="7"></span>
-								<span class="bbcs-wizdot" data-dot="8">9</span>
+								<span class="bbcs-wizdot" data-dot="7">8</span>
 							</div>
 
 							<?php
 							$view->welcome();
 							?>
 							<?php $view->presets(); ?>
-							<?php $view->compatibility(); ?>
 							<?php $view->exclusions(); ?>
-							<?php $view->recaptcha(); ?>
 							<?php $view->captcha(); ?>
 							<?php $view->init_mode(); ?>
 							<?php $view->cache(); ?>
+							<?php $view->compatibility(); ?>
 							<?php $view->finish(); ?>
 
 						</div>

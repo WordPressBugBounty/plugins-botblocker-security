@@ -1,7 +1,7 @@
 #bbcs-support-component {
     position: fixed;
     bottom: 25px;
-    right: 20px;
+    inset-inline-end: 20px;
     z-index: 999999;
     font-family: var(--bbcs-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
 }
@@ -42,7 +42,7 @@
 .bbcs-panel {
     position: absolute;
     bottom: 72px;
-    right: 0;
+    inset-inline-end: 0;
     width: 360px;
     background: var(--bbcs-s1, #ffffff);
     border-radius: var(--bbcs-r-lg, 8px);
@@ -202,6 +202,6 @@
 @media (max-width: 480px) {
     .bbcs-panel {
         width: calc(100vw - 40px);
-        right: -10px;
+        inset-inline-end: -10px;
     }
 }

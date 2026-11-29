@@ -14,7 +14,7 @@
 
 .bbcs_botblocker-news {
   list-style-type: /*disc*/ none;
-  padding-left: 0px; /*20*/
+  padding-inline-start: 0px; /*20*/
   margin-bottom: 0px;
 }
 .bbcs_news-item {
@@ -189,7 +189,7 @@
 }
 .bbcs-card-actions {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
 }
 
 .bbcs-btn-default {
@@ -358,7 +358,7 @@
 
 .bbcs-health-list {
   display: flex;
-  margin-left: 10px;
+  margin-inline-start: 10px;
   flex-direction: column;
   flex-wrap: nowrap;
   align-content: center;
@@ -508,7 +508,7 @@
 .bbcs-upload-btns {
   position: absolute;
   top: 12px;
-  right: 12px;
+  inset-inline-end: 12px;
   gap: 8px;
 }
 @media (max-width: 600px) {
@@ -518,6 +518,6 @@
 }
 
 .col-lg-6 > .bbcs-health-gauge {
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-inline-start: 10px;
+  padding-inline-end: 10px;
 }

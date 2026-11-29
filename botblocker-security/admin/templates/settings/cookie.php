@@ -37,7 +37,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
     );
 
     $samesite = (string)($data->get('samesite', 'Lax'));
-    $cookie_lifetime = (string)($data->get('cookie_lifetime', '86400'));
+    $cookie_lifetime = (string)($data->get('cookie_lifetime', '604800'));
     $session_token = (string)($data->get('session_token_enabled', '1'));
     $cloud_timeout = (string)($data->get('cloud_api_timeout', '5'));
     $vary_cookie = (string)($data->get('vary_cookie', '0'));
@@ -61,6 +61,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
                         ->withItems( static function () use ( $data, $samesite_opts, $samesite ): void {
                             TextInput::make()
                                 ->withName( 'cookie' )
+                                ->withInputClass( 'bbcs-ltr' )
                                 ->withValue( (string) $data->get( 'cookie', 'BotBlocker' ) )
                                 ->withLabel( __( 'Cookie Name', 'botblocker-security' ) )
                                 ->withTooltip( __( 'Cookie name used by BotBlocker. Changing it resets all existing cookies.', 'botblocker-security' ) )
@@ -102,6 +103,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
 
                     TextInput::make()
                         ->withName( 'salt' )
+                        ->withInputClass( 'bbcs-ltr' )
                         ->withValue( (string) $data->get( 'salt', '' ) )
                         ->withLabel( __( 'Salt', 'botblocker-security' ) )
                         ->withTooltip( __( 'Random string that makes cookie values unpredictable. Generated automatically.', 'botblocker-security' ) )

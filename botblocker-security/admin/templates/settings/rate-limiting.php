@@ -11,8 +11,8 @@ use BotBlocker\Component\TextInput;
 use BotBlocker\Component\FieldPair;
 
 return static function (Botblocker_SettingsViewModel $data, bool $isActive): void {
-    $captcha_rpm = (string) $data->get('bbcs_rate_captcha_rpm', '30');
-    $block_rpm = (string) $data->get('bbcs_rate_block_rpm', '50');
+    $captcha_rpm = (string) $data->get('bbcs_rate_captcha_rpm', '60');
+    $block_rpm = (string) $data->get('bbcs_rate_block_rpm', '120');
     $passed_rpm = (string) $data->get('bbcs_rate_passed_rpm', '300');
     $passed_captcha = (string) $data->get('bbcs_rate_passed_captcha_rpm', '150');
     if ($passed_rpm === '') {
@@ -21,10 +21,10 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
     if ($passed_captcha === '') {
         $passed_captcha = '150';
     }
-    $block_dur = (string) $data->get('bbcs_rate_block_duration', '600');
+    $block_dur = (string) $data->get('bbcs_rate_block_duration', '300');
     $window = (string) $data->get('bbcs_rate_window_minutes', '5');
     $subnet_mult = (string) $data->get('bbcs_rate_subnet_multiplier', '3');
-    $floor_val = (string) $data->get('bbcs_rate_floor_percent', '0.1');
+    $floor_val = (string) $data->get('bbcs_rate_floor_percent', '0.2');
     $floor_percent = (float)$floor_val <= 1.0 ? (string)((float)$floor_val * 100) : (string)$floor_val;
     $subnet_mask = (string)($data->get('bbcs_rate_subnet_mask', '24-64'));
 ?>
@@ -79,7 +79,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
                                 ->withValue( $captcha_rpm )
                                 ->withType( 'number' )
                                 ->withLabel( __( 'Captcha Threshold', 'botblocker-security' ) )
-                                ->withTooltip( __( 'Average requests per minute over the sliding window that trigger a Captcha challenge. Total hits in window / window minutes. Default: 30.', 'botblocker-security' ) )
+                                ->withTooltip( __( 'Average requests per minute over the sliding window that trigger a Captcha challenge. Total hits in window / window minutes. Default: 60.', 'botblocker-security' ) )
                                 ->withSuffix( __( 'rpm', 'botblocker-security' ) )
                                 ->withEditable()
                                 ->withDocLink( BotBlockerDocs::url( 'bbcs_rate_captcha_rpm' ) )
@@ -89,7 +89,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
                                 ->withValue( $block_rpm )
                                 ->withType( 'number' )
                                 ->withLabel( __( 'Block Threshold', 'botblocker-security' ) )
-                                ->withTooltip( __( 'Average requests per minute over the sliding window that trigger an immediate block. Total hits in window / window minutes. Default: 50.', 'botblocker-security' ) )
+                                ->withTooltip( __( 'Average requests per minute over the sliding window that trigger an immediate block. Total hits in window / window minutes. Default: 120.', 'botblocker-security' ) )
                                 ->withSuffix( __( 'rpm', 'botblocker-security' ) )
                                 ->withEditable()
                                 ->withDocLink( BotBlockerDocs::url( 'bbcs_rate_block_rpm' ) )
@@ -129,7 +129,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
                                 ->withValue( $block_dur )
                                 ->withType( 'number' )
                                 ->withLabel( __( 'Block Time', 'botblocker-security' ) )
-                                ->withTooltip( __( 'How long the IP stays blocked after exceeding the rate limit. Default: 600 (10 minutes).', 'botblocker-security' ) )
+                                ->withTooltip( __( 'How long the IP stays blocked after exceeding the rate limit. Default: 300 (5 minutes).', 'botblocker-security' ) )
                                 ->withSuffix( __( 'sec', 'botblocker-security' ) )
                                 ->withEditable()
                                 ->withDocLink( BotBlockerDocs::url( 'bbcs_rate_block_duration' ) )
@@ -171,7 +171,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
                                 ->withType( 'number' )
                                 ->withStep( '1' )
                                 ->withLabel( __( 'Floor %', 'botblocker-security' ) )
-                                ->withTooltip( __( 'Minimum threshold as a percentage of block RPM, preventing thresholds from dropping to zero under high subnet pressure. Default: 10%.', 'botblocker-security' ) )
+                                ->withTooltip( __( 'Minimum threshold as a percentage of block RPM, preventing thresholds from dropping to zero under high subnet pressure. Default: 20%.', 'botblocker-security' ) )
                                 ->withEditable()
                                 ->withDocLink( BotBlockerDocs::url( 'bbcs_rate_floor_percent' ) )
                                 ->render();

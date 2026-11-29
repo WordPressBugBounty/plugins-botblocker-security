@@ -67,6 +67,35 @@ trait BotBlockerHeaderTrait {
 		return true;
 	}
 
+	/**
+	 * Baseline header set for a cached response built outside WordPress.
+	 *
+	 * A page-cache drop-in answers before plugins load, so the normal finalize
+	 * path never runs. The add-on stores this set in its config at sync time and
+	 * the Security Headers add-on merges its own set through the same filter.
+	 *
+	 * @param array $headers Header-name => value set built so far.
+	 * @param bool  $https   Whether the cached request is HTTPS.
+	 * @return array<string,string>
+	 */
+	public function static_response_headers( $headers, $https = true ): array {
+		unset( $https );
+		$headers = is_array( $headers ) ? $headers : array();
+		if ( $this->isDisabled ) {
+			return $headers;
+		}
+		$headers['X-Content-Type-Options'] = 'nosniff';
+		$headers['Referrer-Policy']        = 'strict-origin-when-cross-origin';
+		$headers['Content-Security-Policy'] = "frame-ancestors 'self'";
+		if ( isset( $this->settings->iframe_stop ) && (int) $this->settings->iframe_stop === 1 ) {
+			$headers['X-Frame-Options'] = 'SAMEORIGIN';
+		}
+		if ( isset( $this->settings->vary_cookie ) && (int) $this->settings->vary_cookie === 1 && empty( $headers['Vary'] ) ) {
+			$headers['Vary'] = 'Cookie';
+		}
+		return $headers;
+	}
+
 	public function set_iframe_headers(): void {
 		if ( $this->header_can_send() ) {
 			$this->emit_header( 'X-Frame-Options: SAMEORIGIN' );

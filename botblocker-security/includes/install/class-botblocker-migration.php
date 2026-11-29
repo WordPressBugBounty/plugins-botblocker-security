@@ -72,7 +72,11 @@ class BotBlockerMigration {
 
 	public static function loadMigration( array $entry ): bool {
 		$dir  = __DIR__ . '/migrations/';
-		$path = $dir . $entry['file'];
+		$file = isset( $entry['file'] ) && is_string( $entry['file'] ) ? $entry['file'] : '';
+		if ( $file === '' || basename( $file ) !== $file ) {
+			return false;
+		}
+		$path = $dir . $file;
 		if ( ! file_exists( $path ) ) {
 			return false;
 		}

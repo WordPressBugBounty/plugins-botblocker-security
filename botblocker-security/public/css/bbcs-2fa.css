@@ -4,6 +4,10 @@
     box-sizing: border-box;
 }
 
+.bbcs-ltr { direction: ltr; unicode-bidi: isolate; }
+:root { --bbcs-dir: 1; }
+[dir="rtl"] { --bbcs-dir: -1; }
+
 @keyframes gradientShift {
     0% {
         background-position: 0% 50%;
@@ -73,7 +77,7 @@ html body.bbcs-2fa::before {
     content: '';
     position: fixed;
     top: -50%;
-    left: -50%;
+    inset-inline-start: -50%;
     width: 200%;
     height: 200%;
     background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
@@ -107,7 +111,7 @@ html body.bbcs-2fa::before {
     content: '';
     position: absolute;
     top: -50%;
-    left: -50%;
+    inset-inline-start: -50%;
     width: 200%;
     height: 200%;
     background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
@@ -241,7 +245,7 @@ button.bbcs-2fa-btn-submit::before {
     content: '';
     position: absolute;
     top: 0;
-    left: -100%;
+    inset-inline-start: -100%;
     width: 100%;
     height: 100%;
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
@@ -249,7 +253,7 @@ button.bbcs-2fa-btn-submit::before {
 }
 
 button.bbcs-2fa-btn-submit:hover:not(:disabled)::before {
-    left: 100%;
+    inset-inline-start: 100%;
 }
 
 button.bbcs-2fa-btn-submit:hover:not(:disabled) {
@@ -273,7 +277,7 @@ button.bbcs-2fa-btn-submit:disabled {
     padding: 16px 20px;
     border-radius: 12px;
     margin-bottom: 24px;
-    border-left: 5px solid #fc8181;
+    border-inline-start: 5px solid #fc8181;
     font-size: 14px;
     box-shadow: 0 4px 12px rgba(197, 48, 48, 0.1);
     animation: slideIn 0.3s ease-out;
@@ -285,7 +289,7 @@ button.bbcs-2fa-btn-submit:disabled {
     padding: 14px 18px;
     border-radius: 12px;
     margin-bottom: 24px;
-    border-left: 5px solid #eab308;
+    border-inline-start: 5px solid #eab308;
     font-size: 13px;
     box-shadow: 0 4px 12px rgba(133, 77, 14, 0.1);
     animation: slideIn 0.3s ease-out;
@@ -314,7 +318,7 @@ button.bbcs-2fa-btn-submit:disabled {
 
 .bbcs-2fa-logout-link a:hover {
     color: #06b6d4;
-    transform: translateX(-2px);
+    transform: translateX(calc(-2px * var(--bbcs-dir, 1)));
 }
 
 .bbcs-2fa-remember {

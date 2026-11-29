@@ -5,6 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
 }
 
+require_once __DIR__ . '/includes/class-botblocker-direction.php';
 require_once __DIR__ . '/includes/mu/mu-botblocker-ip.php';
 require_once __DIR__ . '/includes/mu/mu-botblocker-header.php';
 require_once __DIR__ . '/includes/mu/mu-botblocker-db.php';
@@ -232,8 +233,9 @@ class BotBlockerMuPhase {
 			'style'    => array(),
 		);
 
+		$bbcs_page_dir = BotBlockerDirection::direction( 'front' );
 		$html_template = '
-<html dir="ltr" lang="en">
+<html dir="' . $bbcs_page_dir . '" lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="author" content="BotBlocker project by GLOBUS.studio" />

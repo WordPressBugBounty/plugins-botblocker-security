@@ -147,6 +147,11 @@ final class Botblocker_AddonsViewModel {
 		usort(
 			$installed_cards,
 			static function ( $a, $b ) {
+				$a_active = ! empty( $a['card']->is_active );
+				$b_active = ! empty( $b['card']->is_active );
+				if ( $a_active !== $b_active ) {
+					return $a_active ? -1 : 1;
+				}
 				return strcasecmp( $a['name'], $b['name'] );
 			}
 		);

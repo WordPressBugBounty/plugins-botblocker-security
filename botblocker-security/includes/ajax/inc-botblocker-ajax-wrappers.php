@@ -29,6 +29,9 @@ add_action( 'wp_ajax_bbcs_toggle_redis_and_memcached', array( 'BotBlockerAjaxCac
 add_action( 'wp_ajax_bbcs_switch_ptr_cache_in_db', array( 'BotBlockerAjaxCache', 'handleSwitchPtrCacheInDb' ) );
 add_action( 'wp_ajax_bbcs_switch_ui_cache_in_db', array( 'BotBlockerAjaxCache', 'handleSwitchUiCacheInDb' ) );
 
+// PROTECTION
+add_action( 'wp_ajax_bbcs_switch_protection_setting', array( 'BotBlockerAjaxProtection', 'handleSwitchProtectionSetting' ) );
+
 // EARLY PHASE
 add_action( 'wp_ajax_bbcs_toggle_early_phase_in_db', array( 'BotBlockerAjaxEarlyPhase', 'handleToggleEarlyPhase' ) );
 

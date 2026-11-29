@@ -20,7 +20,7 @@ use BotBlocker\Component\Base;
 									<span class="bbcs-label-input"><?php esc_html_e( 'Network Mask', 'botblocker-security' ); ?></span><?php echo Base::help( __( 'Enter the network mask (e.g., 173.245.48.0/20)', 'botblocker-security' ), BotBlockerDocs::url( 'proxy-network-mask' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
 								</div>
 								<div class="bbcs_text_input_inner">
-									<input type="text" class="bbcs_text_input_input" id="key" name="key" required placeholder="e.g., 173.245.48.0/20">
+									<input type="text" class="bbcs_text_input_input bbcs-ltr" id="key" name="key" required placeholder="e.g., 173.245.48.0/20">
 								</div>
 							</div>
 						</div>

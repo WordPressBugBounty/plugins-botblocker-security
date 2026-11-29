@@ -263,7 +263,7 @@
         reader.readAsText(file);
     }
        
-    $(document).ready(function () {
+    $(function () {
 
         // Permanently ban → hide date picker + fill BOTBLOCKER_EXP_INF date.
         $(document).on('change', 'select[name="rule"]', function () {

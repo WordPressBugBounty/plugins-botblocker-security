@@ -25,13 +25,13 @@ return static function ( Botblocker_StatusToggles $toggles ): void {
 		
 		$settings_html = '';
 		if ( $settings_link !== '' ) {
-			$settings_html = ' <a class="bbcs-dim bbcs-pointer" href="' . esc_url( $settings_link ) . '" style="display:inline-flex; align-items:center; margin-left:var(--bbcs-sp-1);" title="' . esc_attr__( 'Settings', 'botblocker-security' ) . '">'
+			$settings_html = ' <a class="bbcs-dim bbcs-pointer" href="' . esc_url( $settings_link ) . '" style="display:inline-flex; align-items:center; margin-inline-start:var(--bbcs-sp-1);" title="' . esc_attr__( 'Settings', 'botblocker-security' ) . '">'
 				. '<svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-gear"></use></svg>'
 				. '</a>';
 		}
 
 		return '<div class="bbcs-statline">'
-			. '<button type="button" class="bbcs-toggle' . $color_cls . $on . $lock_cls . '" role="switch" aria-checked="' . $aria . '"' . $dis . $soft . $data_attrs . '><span class="bbcs-toggle-knob"></span></button>'
+			. '<button type="button" class="bbcs-toggle' . $color_cls . $on . $lock_cls . '" role="switch" aria-checked="' . $aria . '" aria-label="' . esc_attr( $label ) . '"' . $dis . $soft . $data_attrs . '><span class="bbcs-toggle-knob"></span></button>'
 			. '<span class="bbcs-statline-label">' . esc_html( $label ) . '</span>'
 			. $badge_html
 			. $addon_html
@@ -43,6 +43,8 @@ return static function ( Botblocker_StatusToggles $toggles ): void {
 	?>
 	<div class="bbcs-col">
 		<?php // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
+		<?php echo $statline( __( 'Rate Limit', 'botblocker-security' ), (int) $t->rate_limit_checked, false, __( 'Captcha or block for IPs that send requests too fast', 'botblocker-security' ), '', 'bbcs_switch_protection_setting', 'bbcs_rate_check_enabled', false, '', class_exists( 'BotBlockerSnav' ) ? BotBlockerSnav::getSettingLink( 'bbcs_rate_check_enabled' ) : '' ); ?>
+		<?php echo $statline( __( 'Brute Force', 'botblocker-security' ), (int) $t->brute_force_checked, false, __( 'Blocks IPs after too many failed login attempts', 'botblocker-security' ), '', 'bbcs_switch_protection_setting', 'login_brutforce_enabled', false, '', class_exists( 'BotBlockerSnav' ) ? BotBlockerSnav::getSettingLink( 'login_brutforce_enabled' ) : '' ); ?>
 		<?php echo $statline( __( 'Early Init', 'botblocker-security' ), (int) $t->early_init_checked, false, __( 'Loads black/white IP lists via wp-config before WordPress core starts', 'botblocker-security' ), 'bbcs-toggle--amber', 'bbcs_toggle_early_phase_in_db', 'early_init_enable', true, '', '', (bool) $t->early_init_disabled, (bool) $t->early_init_disabled ); ?>
 		<?php echo $statline( __( 'MU-plugin', 'botblocker-security' ), (int) $t->mu_checked, false, __( 'MU mode loads black/white IP lists before regular plugins and WordPress core', 'botblocker-security' ), '', 'bbcs_toggle_early_phase_in_db', 'mu_enable' ); ?>
 		<?php echo $statline( __( 'Redis', 'botblocker-security' ), (int) $t->redis_checked, (bool) $t->redis_disabled, __( 'Speeds up visitor processing via Redis', 'botblocker-security' ), '', 'bbcs_toggle_redis_and_memcached', 'redis_enable', false, $t->redis_disabled ? __( 'Extension Missing', 'botblocker-security' ) : ( $t->redis_outage ? __( 'Unavailable (retrying)', 'botblocker-security' ) : '' ), class_exists( 'BotBlockerSnav' ) ? BotBlockerSnav::getSettingLink( 'redis_enable' ) : '' ); ?>

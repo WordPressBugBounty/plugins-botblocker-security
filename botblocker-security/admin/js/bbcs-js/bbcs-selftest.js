@@ -212,7 +212,8 @@
       }
 
       var item = createElement('li');
-      item.appendChild(createElement('span', 'bbcs-st-dot ' + step.tone, step.icon));
+      var iconClass = 'bbcs-st-dot ' + step.tone + (step.icon === '\u2192' ? ' bbcs-arrow' : '');
+      item.appendChild(createElement('span', iconClass, step.icon));
       item.appendChild(document.createTextNode(step.text));
 
       if (note) {

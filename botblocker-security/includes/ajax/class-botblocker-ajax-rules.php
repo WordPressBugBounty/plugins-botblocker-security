@@ -33,7 +33,7 @@ class BotBlockerAjaxRules {
 		global $wpdb;
 
 		$start  = isset( $_POST['start'] ) ? absint( wp_unslash( $_POST['start'] ) ) : 0;
-		$length = isset( $_POST['length'] ) ? absint( wp_unslash( $_POST['length'] ) ) : 10;
+		$length = isset( $_POST['length'] ) ? min( absint( wp_unslash( $_POST['length'] ) ), 500 ) : 10;
 		$draw   = isset( $_POST['draw'] ) ? absint( wp_unslash( $_POST['draw'] ) ) : 0;
 		$search = '';
 		if ( isset( $_POST['search'] ) && is_array( $_POST['search'] ) && isset( $_POST['search']['value'] ) ) {
@@ -185,6 +185,7 @@ class BotBlockerAjaxRules {
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
 				error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' rule found for id=' . $id );
 			}
+			$rule['expires_local'] = BotBlockerCompatibility::wpDate( 'Y-m-d\TH:i', (int) $rule['expires'] );
 			wp_send_json_success( $rule );
 		} else {
 			if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
@@ -235,13 +236,10 @@ class BotBlockerAjaxRules {
 			'priority' => isset( $_POST['priority'] ) ? intval( wp_unslash( $_POST['priority'] ) ) : 0,
 			'type'     => isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : '',
 			'data'     => isset( $_POST['data'] ) ? sanitize_text_field( wp_unslash( $_POST['data'] ) ) : '',
-			'expires'  => isset( $_POST['expires'] ) ? strtotime( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) ) : 0,
+			'expires'  => isset( $_POST['expires'] ) ? BotBlockerCompatibility::parseSiteExpiry( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) ) : 0,
 			'rule'     => isset( $_POST['rule'] ) ? sanitize_text_field( wp_unslash( $_POST['rule'] ) ) : '',
 			'comment'  => isset( $_POST['comment'] ) ? sanitize_textarea_field( wp_unslash( $_POST['comment'] ) ) : '',
 		);
-		if ( $data['expires'] === false ) {
-			$data['expires'] = 0;
-		}
 		if ( $data['rule'] === 'permanently_ban' ) {
 			$data['rule']    = BBCS_RULE_BLOCK;
 			$data['expires'] = BOTBLOCKER_EXP_INF;
@@ -463,14 +461,11 @@ class BotBlockerAjaxRules {
 			'priority' => isset( $_POST['priority'] ) ? absint( wp_unslash( $_POST['priority'] ) ) : 10,
 			'type'     => isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : '',
 			'data'     => isset( $_POST['data'] ) ? sanitize_text_field( wp_unslash( $_POST['data'] ) ) : '',
-			'expires'  => isset( $_POST['expires'] ) ? strtotime( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) ) : 0,
+			'expires'  => isset( $_POST['expires'] ) ? BotBlockerCompatibility::parseSiteExpiry( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) ) : 0,
 			'rule'     => isset( $_POST['rule'] ) ? sanitize_text_field( wp_unslash( $_POST['rule'] ) ) : '',
 			'comment'  => isset( $_POST['comment'] ) ? sanitize_textarea_field( wp_unslash( $_POST['comment'] ) ) : '',
 			'disable'  => 0,
 		);
-		if ( $data['expires'] === false ) {
-			$data['expires'] = 0;
-		}
 		if ( $data['rule'] === 'permanently_ban' ) {
 			$data['rule']    = BBCS_RULE_BLOCK;
 			$data['expires'] = BOTBLOCKER_EXP_INF;
@@ -600,7 +595,15 @@ class BotBlockerAjaxRules {
 			$imported = 0;
 			$skipped  = 0;
 			foreach ( $rules as $rule ) {
+				if ( ! is_array( $rule ) || ! isset( $rule['search'] ) || ! is_string( $rule['search'] ) ) {
+					++$skipped;
+					continue;
+				}
 				$search = sanitize_text_field( $rule['search'] );
+				if ( trim( $search ) === '' || empty( $rule['type'] ) || ! isset( $rule['data'] ) ) {
+					++$skipped;
+					continue;
+				}
 				// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
 	            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$existing = $wpdb->get_var(
@@ -611,13 +614,13 @@ class BotBlockerAjaxRules {
 				);
 				if ( $existing == 0 ) {
 					$data = array(
-						'priority' => intval( $rule['priority'] ),
+						'priority' => isset( $rule['priority'] ) ? intval( $rule['priority'] ) : 50,
 						'type'     => sanitize_text_field( $rule['type'] ),
 						'data'     => sanitize_text_field( $rule['data'] ),
-						'expires'  => intval( $rule['expires'] ),
-						'disable'  => intval( $rule['disable'] ),
-						'rule'     => sanitize_text_field( $rule['rule'] ),
-						'comment'  => sanitize_textarea_field( $rule['comment'] ),
+						'expires'  => isset( $rule['expires'] ) ? intval( $rule['expires'] ) : 0,
+						'disable'  => isset( $rule['disable'] ) ? intval( $rule['disable'] ) : 0,
+						'rule'     => isset( $rule['rule'] ) ? sanitize_text_field( $rule['rule'] ) : '',
+						'comment'  => isset( $rule['comment'] ) ? sanitize_textarea_field( $rule['comment'] ) : '',
 					);
 					// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
 	                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.NoCaching

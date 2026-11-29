@@ -30,7 +30,7 @@ use BotBlocker\Component\Base;
 									<span class="bbcs-label-input"><?php esc_html_e( 'IP Address', 'botblocker-security' ); ?></span><?php echo Base::help( __( 'IPv4 address or subnet (CIDR)', 'botblocker-security' ), BotBlockerDocs::url( 'ipv4-ip-address' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
 								</div>
 								<div class="bbcs_text_input_inner">
-									<input type="text" class="bbcs_text_input_input" id="addIp" name="ip" placeholder="192.168.1.0/24 or 192.168.1.1" required>
+									<input type="text" class="bbcs_text_input_input bbcs-ltr" id="addIp" name="ip" placeholder="192.168.1.0/24 or 192.168.1.1" required>
 								</div>
 							</div>
 						</div>

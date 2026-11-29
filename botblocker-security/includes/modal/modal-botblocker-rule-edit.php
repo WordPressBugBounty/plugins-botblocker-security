@@ -58,7 +58,7 @@ use BotBlocker\Component\Base;
 									<span class="bbcs-label-input"><?php esc_html_e( 'Data', 'botblocker-security' ); ?></span><?php echo Base::help( __( 'Value to match - format depends on selected type (e.g. user agent string, referer URL, language code, country code, URI path)', 'botblocker-security' ), BotBlockerDocs::url( 'rules-data' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
 								</div>
 								<div class="bbcs_text_input_inner">
-									<textarea class="bbcs_text_input_input" id="edit-rule-data" name="data" rows="3"></textarea>
+									<textarea class="bbcs_text_input_input bbcs-ltr" id="edit-rule-data" name="data" rows="3"></textarea>
 								</div>
 							</div>
 						</div>

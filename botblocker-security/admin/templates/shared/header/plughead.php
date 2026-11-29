@@ -88,8 +88,8 @@ return static function ( Botblocker_HeaderViewModel $h ): void {
 							<div class="bbcs-fw-semibold bbcs-fs-xs"><?php echo esc_html( $alert->title ); ?></div>
 							<div class="bbcs-dim bbcs-fs-2xs"><?php echo esc_html( $alert->message ); ?></div>
 							<div class="bbcs-row bbcs-g-1h">
-								<a class="bbcs-tx-green bbcs-fs-2xs" href="<?php echo esc_url( $alert->link ); ?>"><?php echo esc_html( $alert->link_text ); ?> →</a>
-								<a class="bbcs-tx-green bbcs-fs-2xs" href="<?php echo esc_url( $alert->extra_link ); ?>"><?php echo esc_html( $alert->extra_link_text ); ?> →</a>
+								<a class="bbcs-tx-green bbcs-fs-2xs" href="<?php echo esc_url( $alert->link ); ?>"><?php echo esc_html( $alert->link_text ); ?> <span class="bbcs-arrow" aria-hidden="true">→</span></a>
+								<a class="bbcs-tx-green bbcs-fs-2xs" href="<?php echo esc_url( $alert->extra_link ); ?>"><?php echo esc_html( $alert->extra_link_text ); ?> <span class="bbcs-arrow" aria-hidden="true">→</span></a>
 							</div>
 						</div>
 					</div>
@@ -99,7 +99,7 @@ return static function ( Botblocker_HeaderViewModel $h ): void {
 							<div class="bbcs-fw-semibold bbcs-fs-xs"><?php echo esc_html( $alert->title ); ?></div>
 							<div class="bbcs-dim bbcs-fs-2xs"><?php echo esc_html( $alert->message ); ?></div>
 							<?php if ( ! empty( $alert->link_text ) ) : ?>
-							<div class="bbcs-tx-green bbcs-fs-2xs"><?php echo esc_html( $alert->link_text ); ?> →</div>
+							<div class="bbcs-tx-green bbcs-fs-2xs"><?php echo esc_html( $alert->link_text ); ?> <span class="bbcs-arrow" aria-hidden="true">→</span></div>
 							<?php endif; ?>
 						</div>
 					</a>
@@ -118,7 +118,7 @@ return static function ( Botblocker_HeaderViewModel $h ): void {
 					</div>
 					<?php endif; ?>
 					<a class="bbcs-drop-item" role="menuitem" href="<?php echo esc_url( BotBlockerDocs::page( 'alerts' ) ); ?>" target="_blank" rel="noopener noreferrer">
-						<div class="bbcs-tx-green bbcs-fs-2xs"><?php esc_html_e( 'What do alerts mean?', 'botblocker-security' ); ?> →</div>
+						<div class="bbcs-tx-green bbcs-fs-2xs"><?php esc_html_e( 'What do alerts mean?', 'botblocker-security' ); ?> <span class="bbcs-arrow" aria-hidden="true">→</span></div>
 					</a>
 				</div>
 			</div>

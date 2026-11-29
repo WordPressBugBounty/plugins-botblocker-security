@@ -78,6 +78,71 @@ class BotBlockerUI {
 		return apply_filters( 'bbcs_captcha_mode_options', $mode_options );
 	}
 
+	public static function captcha_mode_previews( int $img_pack = 1 ): array {
+		$video  = BOTBLOCKER_MATERIALS_URL . 'video/captcha-demo/';
+		if ( $img_pack < 1 || $img_pack > 5 ) {
+			$img_pack = 1;
+		}
+		$google = BOTBLOCKER_URL . 'public/icons/google.svg';
+		$previews = array(
+			BOTBLOCKER_CAPTCHA_MODE_SILENT              => array(
+				'description' => __( 'No visible checks. Decisions based on IP databases and threat intelligence.', 'botblocker-security' ),
+				'video'       => $video . 'silent.mp4',
+				'image'       => '',
+			),
+			BOTBLOCKER_CAPTCHA_MODE_BUTTON              => array(
+				'description' => __( 'One click on "I am not a robot". The lightest visible check.', 'botblocker-security' ),
+				'video'       => $video . 'button.mp4',
+				'image'       => '',
+			),
+			BOTBLOCKER_CAPTCHA_MODE_COLOR_BUTTONS       => array(
+				'description' => __( 'Pick the correct color. Simple logic, hard to automate.', 'botblocker-security' ),
+				'video'       => $video . 'color.mp4',
+				'image'       => '',
+			),
+			BOTBLOCKER_CAPTCHA_MODE_IMAGE               => array(
+				'description' => __( 'Select matching images. Best balance of protection and UX.', 'botblocker-security' ),
+				'video'       => $video . 'images-' . $img_pack . '.mp4',
+				'image'       => '',
+			),
+			BOTBLOCKER_CAPTCHA_MODE_SHAPE               => array(
+				'description' => __( 'Match rotating shapes. BotBlocker exclusive.', 'botblocker-security' ),
+				'video'       => $video . 'shapes.mp4',
+				'image'       => '',
+			),
+			BOTBLOCKER_CAPTCHA_MODE_DIGIT               => array(
+				'description' => __( 'Simple math with moving numbers. Easy and effective.', 'botblocker-security' ),
+				'video'       => $video . 'digits.mp4',
+				'image'       => '',
+			),
+			BOTBLOCKER_CAPTCHA_MODE_HOLD                => array(
+				'description' => __( 'Press and hold to confirm. No images or calculations.', 'botblocker-security' ),
+				'video'       => $video . 'hold.mp4',
+				'image'       => '',
+			),
+			BOTBLOCKER_CAPTCHA_MODE_RECAPTCHA_V2_BUTTON => array(
+				'description' => __( 'Use Google reCAPTCHA v2 together with a visible verification button.', 'botblocker-security' ),
+				'video'       => '',
+				'image'       => $google,
+			),
+			BOTBLOCKER_CAPTCHA_MODE_RECAPTCHA_V2        => array(
+				'description' => __( 'Use Google reCAPTCHA v2 as the verification challenge.', 'botblocker-security' ),
+				'video'       => '',
+				'image'       => $google,
+			),
+		);
+		if ( class_exists( 'BotBlockerCaptchaRegistry' ) ) {
+			foreach ( BotBlockerCaptchaRegistry::wizardCards() as $card ) {
+				$previews[ (int) $card['id'] ] = array(
+					'description' => (string) $card['subtitle'],
+					'video'       => '',
+					'image'       => (string) $card['icon_url'],
+				);
+			}
+		}
+		return $previews;
+	}
+
 	public static function captcha_mode_label( int $mode ): string {
 		$options = self::captcha_mode_options();
 		$label   = isset( $options[ (string) $mode ] ) ? $options[ (string) $mode ] : '';
@@ -200,7 +265,7 @@ class BotBlockerUI {
 
 	public static function render_market_catalog_html( array $market, Botblocker_AddonsViewModel $data ): string {
 		$render_card = require BOTBLOCKER_DIR . 'admin/templates/addons/marketplace-card.php';
-		ob_start();
+		$items       = array();
 		foreach ( $market as $raw ) {
 			if ( ! empty( $raw['is_installed'] ) ) {
 				continue;
@@ -209,6 +274,16 @@ class BotBlockerUI {
 			if ( $item->slug === '' ) {
 				continue;
 			}
+			$items[] = $item;
+		}
+		usort(
+			$items,
+			static function ( $a, $b ) {
+				return strcasecmp( $a->name, $b->name );
+			}
+		);
+		ob_start();
+		foreach ( $items as $item ) {
 			$render_card( $data, $item->slug, $item, null );
 		}
 		return (string) ob_get_clean();

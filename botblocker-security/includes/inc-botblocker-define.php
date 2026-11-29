@@ -11,7 +11,7 @@ if ( ! defined( 'BOTBLOCKER_TABLE_PREFIX' ) ) {
 }
 define( 'BOTBLOCKER_PREFIX', 'bb_' ); // The prefix for cache keys (Redis/Memcached) and secret-link values
 
-define( 'BOTBLOCKER_VERSION', '1.7.12' );
+define( 'BOTBLOCKER_VERSION', '1.7.13' );
 // The version number of the plugin
 defined( 'MCP_CONTRACT_VERSION' ) || define( 'MCP_CONTRACT_VERSION', '2' ); // Ability schema revision, not the MCP protocol version
 define( 'BOTBLOCKER_DB_VERSION', '2.14.0' ); // The database version of the plugin

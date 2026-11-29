@@ -1687,10 +1687,10 @@ if ( ! function_exists( 'bbcs_get_wp_ability_diagnostics_definitions' ) ) {
 		$include_clients = bbcs_wp_ability_input_bool( $input, 'include_clients', false );
 
 		if ( '' !== $peer ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- table from $wpdb.
 			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE peer = %s ORDER BY last_seen DESC LIMIT %d OFFSET %d", $peer, $limit, $offset ), ARRAY_A );
 		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- table from $wpdb.
 			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` ORDER BY last_seen DESC LIMIT %d OFFSET %d", $limit, $offset ), ARRAY_A );
 		}
 
