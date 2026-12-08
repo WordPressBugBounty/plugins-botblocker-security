@@ -12,10 +12,13 @@ final class Botblocker_ProComparisonRowData {
 	public $free;
 	/** @var bool */
 	public $pro;
+	/** @var string */
+	public $tier_label;
 
-	public function __construct( string $feature, bool $free, bool $pro ) {
-		$this->feature = $feature;
-		$this->free    = $free;
-		$this->pro     = $pro;
+	public function __construct( string $feature, bool $free, bool $pro, string $tier_label = '' ) {
+		$this->feature    = $feature;
+		$this->free       = $free;
+		$this->pro        = $pro;
+		$this->tier_label = $tier_label;
 	}
 }

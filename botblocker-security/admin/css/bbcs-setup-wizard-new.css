@@ -31,6 +31,7 @@
 
 /* selection cards (presets / captcha / init / cache) */
 .bbcs-wizcards { display:grid; gap:var(--bbcs-sp-3h); grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); margin-bottom:var(--bbcs-sp-3h); }
+.bbcs-wizcards--four { grid-template-columns:repeat(4, minmax(0, 1fr)); }
 .bbcs-wizcard { background:var(--bbcs-s1); border:1.5px solid var(--bbcs-line); border-radius:var(--bbcs-r-lg);
   padding:var(--bbcs-sp-4h); cursor:pointer; transition:var(--bbcs-t-fast); position:relative; display:flex; flex-direction:column; }
 .bbcs-wizcard:hover { border-color:var(--bbcs-wp-blue); box-shadow:0 0 0 3px var(--bbcs-blue-dim); }
@@ -252,6 +253,7 @@ body.bbcs-oneclick-modal-open .bbcs-app { height:100vh; overflow:hidden; }
 
 @media (max-width:1040px) {
   .bbcs-oneclick-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .bbcs-wizcards--four { grid-template-columns:repeat(2, minmax(0, 1fr)); }
   .bbcs-oneclick-wizardbar { flex-wrap:wrap; }
   .bbcs-oneclick-wizardbar > p { flex:1 1 100%; }
   .bbcs-oneclick-wizardbar .bbcs-btn { width:100%; }

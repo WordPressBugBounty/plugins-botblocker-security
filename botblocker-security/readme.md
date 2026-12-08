@@ -2,9 +2,9 @@
 Contributors: globusstudio, alukashevych, alexandrkinakh
 Tags: security, firewall, anti-spam, vulnerabilities, brute force
 Requires at least: 5.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.13
+Stable tag: 1.7.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -180,7 +180,7 @@ Four plans to match your traffic: **Premium** ($12/month, 25k cloud checks), **P
 * **DDoS Protection Compatibility** - auto-detects JS-challenges from DDoS-Guard, Stormwall, Qrator. HMAC-signed AJAX responses, Circuit Breaker with retry/backoff. The only WordPress plugin that works correctly behind aggressive DDoS protection without manual configuration.
 * **Fatal Error Hive Mode** - during PHP fatal errors from other plugins or themes, renders an emergency page instead of a white screen, preserving the security barrier.
 * **Multisite Support** - network activation, per-site data, settings, cleanup. Free on all plans.
-* **PHP 7.4 – 8.5**, tested across every supported PHP version. **WordPress 5.9 – 7.1**. Linux and Windows.
+* **PHP 7.4 – 8.5**, tested across every supported PHP version. **WordPress 5.9 – 7.2**. Linux and Windows.
 * **50+ OS versions detected** - Windows 95–11, macOS, Android, iOS, Chrome OS, Linux distros, HarmonyOS, Fire OS, KaiOS, Tizen, FreeBSD, gaming consoles
 * **50+ browsers identified** - Opera, Edge, Vivaldi, Brave, Samsung Internet, UC Browser, Yandex, DuckDuckGo, Tor, Headless Chrome, Lynx/ELinks, and more
 * Data protection: limited technical request data, documented handling and retention controls; supports GDPR/CCPA work but does not make a site compliant.
@@ -394,6 +394,40 @@ Site owners remain responsible for their own notices, legal basis, retention, an
 19. System Status checklist with the protection score and active layers
 
 == Changelog ==
+
+= 1.7.14 =
+Keep the admin address hidden from anonymous visitors even when the request carries an admin-hash parameter; only a pending admin e-mail change keeps its confirmation link working
+Stop accepting the proxy header from an address BotBlocker does not trust, so a spoofed header can no longer put a visitor into the XML-RPC allowlist
+Let Cookie Alert expose its notice configuration and consent-cookie name through a read-only WP Ability, enabled from the add-on settings
+Expose Cron Jobs Manager state to automation through a read-only ability
+Let Forced Inclusions expose the MU-plugins and drop-ins it manages through a read-only WP Ability, enabled from the add-on settings
+Let hCaptcha expose whether both provider keys are configured, plus the selected widget theme and size, through a read-only WP Ability enabled from the add-on settings. It never returns either key
+Let HTTPS Protocol expose its redirect, mixed content and proxy trust flags through a read-only WP Ability, enabled from the add-on settings
+Let Pusher Digest expose its on/off state, channel, cluster and whether credentials are stored through a read-only WP Ability enabled in its settings. It never returns a credential
+Reinstall broken add-ons from the current channel in one click and see the result for each add-on
+Let Privileged Session Manager expose the active session count of privileged users through a read-only WP Ability enabled in its settings. It never returns names, addresses or tokens
+Let Speed Up expose its performance switches through a read-only WP Ability, enabled from the add-on settings
+Let Telegram Notifications expose whether weekly reports are on and the bot token and chat ID are stored through a read-only WP Ability enabled in its settings. It never returns either value
+Let Cloudflare Turnstile expose whether both keys are set and its widget theme and size through a read-only WP Ability enabled in its settings. It never returns either key
+Show add-ons in the Free vs BotBlocker PRO table on the PRO page: PRO add-ons, each free add-on with its PRO options listed one per row, and the fully free add-ons in one row
+Require a PRO license of the matching tier for paid add-ons, which switch off with settings kept when it lapses. Free and freemium add-ons need no license; cards show a Free, Free | Pro or Pro label
+Leave HSTS off on a fresh Security Headers activation until the administrator enables it, so the add-on does not duplicate a header the server or CDN already sends
+Lock PRO features and add-ons reliably on the exact license expiry date even without background jobs, and give paid features premium, pro or ultimate levels
+Stop showing the "Save only stores the keys" warning on the reCAPTCHA v2 page once visitors already see reCAPTCHA v2; offer a switch to the other reCAPTCHA v2 style instead
+Move Redis and Memcached into the Cache for visitors checks card and add APCu to the card and Setup Wizard. Check availability before enabling a backend and show a warning when the check fails
+Remove deployed runtime files when BotBlocker switches off a failed add-on, so Early Init, Security Headers and Page Cache stop running through those files
+Fix add-on installs failing with "Failed to scan extraction directory" on hosts with an unreadable temp folder: packages now unpack in the plugin uploads folder
+Check the published SHA-256 checksum of an add-on package before installing or updating it, so a package swapped on the host or CDN is refused. Packages without a checksum install as before
+Lock the APCu switch on the Integrations page when APCu is installed but turned off in PHP, and explain how to turn it on
+Report the collected no-referer signal in the behavior ability output instead of always returning zero
+Allow only one of Redis, Memcached or APCu at a time, so enabling one cache backend turns the others off
+Honor "Allow Empty Accept-Language in Verification" in the early bot gate, so the Strong API preset no longer refuses API clients, webhooks and payment callbacks that send no Accept-Language header
+Show an invalid JSON error when an uploaded add-on ZIP contains a malformed add-on manifest
+Fix Form CAPTCHA to verify a challenge-bound hash instead of static answers, and add a Protected form actions setting that rejects listed forms sent without a token
+Rebuild the temporary bans file from the database and raise the missing-files alert when the file lost its signature, instead of leaving every temporary ban quietly inactive
+Save an IP or path rule with an empty expiry as a permanent rule and reject a date it cannot read, instead of creating a rule that stops working at once
+Generate 4 checksum bytes in license keys instead of one, so a key cannot be forged by brute-forcing 256 candidates offline. Keys already stored stay valid
+Report a successful protection switch instead of an execution error, so agents no longer retry a change that already landed
 
 = 1.7.13 =
 Add WP Abilities to list, install, update, enable, disable and delete add-ons, with the PRO gate, confirmation tokens, dry-run and rate limiting
@@ -766,7 +800,7 @@ Significant performance improvements and extended detection layers for enhanced 
 
 * 3,000+ active installations
 * Translated into all supported languages
-* Tested up to WordPress 7.1 and PHP 8.5
+* Tested up to WordPress 7.2 and PHP 8.5
 * Developed and maintained by GLOBUS.studio
 
 > "Replaced two security plugins and a CAPTCHA plugin with one. Site is faster and the spam stopped overnight." - WordPress.org user

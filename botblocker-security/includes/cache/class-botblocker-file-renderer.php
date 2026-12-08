@@ -584,16 +584,53 @@ class BotBlockerFileRenderer {
 			return false;
 		}
 		$content = @file_get_contents( $file );
-		if ( false === $content || false === strrpos( $content, '// HASH:' ) ) {
+		if ( false === $content ) {
+			return true;
+		}
+		if ( false === strrpos( $content, '// HASH:' ) ) {
 			return false;
 		}
 		return ! BotBlockerDataFile::verify( $content );
 	}
 
 	public static function ensureHotBansIntegrity(): void {
+		$file = BotBlockerMultisite::getDataDir() . 'hot-bans.php';
+		if ( ! file_exists( $file ) ) {
+			return;
+		}
+		$content = @file_get_contents( $file );
+		if ( false !== $content && false === strrpos( $content, '// HASH:' ) ) {
+			self::recoverLegacyHotBans( $file );
+			if ( class_exists( 'BotBlockerAlerts' ) ) {
+				BotBlockerAlerts::setMissingFiles();
+			}
+			return;
+		}
 		if ( self::isHotBansTampered() ) {
 			self::renderHotBans();
+			if ( class_exists( 'BotBlockerAlerts' ) ) {
+				BotBlockerAlerts::setMissingFiles();
+			}
 		}
+	}
+
+	private static function recoverLegacyHotBans( string $file ): void {
+		$file_data = self::loadHotBansData( $file );
+		$db_data   = self::collectHotBansFromDb();
+		$merged    = array(
+			'ipv4' => array_merge( $db_data['ipv4'], $file_data['ipv4'] ),
+			'ipv6' => array_merge( $db_data['ipv6'], $file_data['ipv6'] ),
+		);
+		if ( 0 === count( $merged['ipv4'] ) + count( $merged['ipv6'] ) ) {
+			self::renderHotBans();
+			return;
+		}
+		$lockFp = self::acquireHotBanLock();
+		if ( ! $lockFp ) {
+			return;
+		}
+		self::atomicFileWrite( $file, self::buildHotBansContent( $merged ) );
+		self::releaseHotBanLock( $lockFp );
 	}
 
 	/**

@@ -14,6 +14,117 @@ class BotBlockerCache {
 	const FILE_CACHE_TRIM_RATIO = 0.9;
 	const RENAME_ATTEMPTS = 20;
 	const RENAME_RETRY_USEC = 1000;
+	const BACKEND_FLAGS = array( 'redis_enable', 'memcached_enable', 'apcu_enable' );
+
+	// Only one cache backend may be on; a newly enabled one wins over one already on.
+	public static function exclusiveBackends( array $requested, ?array $current = null ): array {
+		if ( $current === null ) {
+			$settings = BotBlocker::getInstance()->settings;
+			$current  = array();
+			if ( is_object( $settings ) ) {
+				$current = get_object_vars( $settings );
+			}
+		}
+
+		$flags = array();
+		foreach ( self::BACKEND_FLAGS as $flag ) {
+			if ( array_key_exists( $flag, $requested ) ) {
+				$flags[ $flag ] = (int) $requested[ $flag ] === 1;
+			} else {
+				$flags[ $flag ] = (int) ( $current[ $flag ] ?? 0 ) === 1;
+			}
+		}
+
+		$winner = '';
+		foreach ( self::BACKEND_FLAGS as $flag ) {
+			if ( $flags[ $flag ] && (int) ( $current[ $flag ] ?? 0 ) !== 1 ) {
+				$winner = $flag;
+				break;
+			}
+		}
+		if ( $winner === '' ) {
+			$winner = (string) array_search( true, $flags, true );
+		}
+
+		$result = array();
+		foreach ( self::BACKEND_FLAGS as $flag ) {
+			$result[ $flag ] = (int) ( $flag === $winner );
+		}
+		return $result;
+	}
+
+	public static function applyBackendSelection( array $requested, ?array $current = null ): array {
+		$selection          = self::validateBackendSelection( $requested, $current );
+		$selection['saved'] = self::saveBackendSelection( $selection['backends'] );
+		if ( ! $selection['saved'] ) {
+			$selection['warning'] = __( 'Cache settings could not be saved.', 'botblocker-security' );
+			return $selection;
+		}
+		$settings = BotBlocker::getInstance()->settings;
+		if ( is_object( $settings ) ) {
+			foreach ( $selection['backends'] as $flag => $on ) {
+				$settings->$flag = $on;
+			}
+		}
+		return $selection;
+	}
+
+	private static function validateBackendSelection( array $requested, ?array $current = null ): array {
+		$result = array( 'warning' => '', 'error' => '' );
+		foreach ( self::BACKEND_FLAGS as $flag ) {
+			if ( ( $requested[ $flag ] ?? 0 ) !== 1 ) {
+				continue;
+			}
+			switch ( $flag ) {
+				case 'redis_enable':
+					$probe   = self::testRedisConnection();
+					$warning = __( 'Redis backend is not reachable — the integration was left disabled.', 'botblocker-security' );
+					break;
+				case 'memcached_enable':
+					$probe   = self::testMemcachedConnection();
+					$warning = __( 'Memcached backend is not reachable — the integration was left disabled.', 'botblocker-security' );
+					break;
+				case 'apcu_enable':
+					$probe   = self::testApcuConnection();
+					$warning = __( 'APCu backend is not reachable — the integration was left disabled.', 'botblocker-security' );
+					break;
+			}
+			if ( ! $probe['ok'] ) {
+				$requested[ $flag ] = 0;
+				$result['warning'] = $warning;
+				$result['error']   = $probe['error'];
+			}
+		}
+
+		if ( $result['warning'] !== '' && ! in_array( 1, $requested, true ) ) {
+			$current = array();
+		}
+		$result['backends'] = self::exclusiveBackends( $requested, $current );
+		return $result;
+	}
+
+	private static function saveBackendSelection( array $backends ): bool {
+		global $wpdb;
+
+		$rows = array();
+		$args = array();
+		foreach ( self::BACKEND_FLAGS as $flag ) {
+			$rows[] = '(%s, %d)';
+			$args[] = $flag;
+			$args[] = $backends[ $flag ];
+		}
+		$values = implode( ', ', $rows );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $values holds only fixed (%s, %d) placeholder pairs
+		$saved = $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO `{$wpdb->bbcs_settings}` (`key`, `value`) VALUES {$values} ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)",
+				$args
+			)
+		) !== false;
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+		return $saved;
+	}
 
 	/**
 	 * Log debug message if debug and cache debug modes are enabled
@@ -370,7 +481,7 @@ class BotBlockerCache {
 			? ( isset( $BBCS->settings->apcu_prefix ) && $BBCS->settings->apcu_prefix !== '' ? (string) $BBCS->settings->apcu_prefix : BOTBLOCKER_PREFIX )
 			: (string) $prefix;
 
-		if ( ! function_exists( 'apcu_enabled' ) || ! apcu_enabled() ) {
+		if ( BotBlockerEnv::check_apcu() !== 1 ) {
 			return array( 'ok' => false, 'error' => 'APCu extension not installed or disabled' );
 		}
 
@@ -388,6 +499,26 @@ class BotBlockerCache {
 		} catch ( \Exception $e ) {
 			return array( 'ok' => false, 'error' => (string) $e->getMessage() );
 		}
+	}
+
+	public static function isBackendReachable( string $backend ): bool {
+		$key    = 'bbcs_' . $backend . '_reachable';
+		$cached = get_transient( $key );
+		if ( $cached === 'yes' || $cached === 'no' ) {
+			return $cached === 'yes';
+		}
+
+		if ( $backend === 'redis' ) {
+			$probe = self::testRedisConnection();
+		} elseif ( $backend === 'memcached' ) {
+			$probe = self::testMemcachedConnection();
+		} else {
+			$probe = self::testApcuConnection();
+		}
+
+		$reachable = ! empty( $probe['ok'] );
+		set_transient( $key, $reachable ? 'yes' : 'no', MINUTE_IN_SECONDS );
+		return $reachable;
 	}
 
 	public static function flush(): bool {

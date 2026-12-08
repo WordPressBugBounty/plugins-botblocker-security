@@ -137,10 +137,22 @@ class BotBlockerAddonFiles {
 			return $source_dir;
 		}
 
+		$manifest_file = trailingslashit( $source_dir ) . 'bbcs-addon.json';
+		if ( ! is_file( $manifest_file ) ) {
+			return new WP_Error( 'manifest_missing', __( 'Add-on package must include bbcs-addon.json.', 'botblocker-security' ) );
+		}
+
 		$slug  = basename( $source_dir );
 		$addon = BotBlockerAddons::parseManifest( $source_dir, $slug );
 		if ( empty( $addon ) ) {
-			return new WP_Error( 'manifest_missing', __( 'Add-on package must include bbcs-addon.json.', 'botblocker-security' ) );
+			$raw = file_get_contents( $manifest_file );
+			if ( is_string( $raw ) ) {
+				json_decode( $raw, true );
+				if ( JSON_ERROR_NONE !== json_last_error() ) {
+					return new WP_Error( 'manifest_invalid_json', __( 'bbcs-addon.json contains invalid JSON.', 'botblocker-security' ) );
+				}
+			}
+			return new WP_Error( 'package_invalid', __( 'Add-on package does not match the BotBlocker add-on contract.', 'botblocker-security' ) );
 		}
 
 		$expected_slug = isset( $args['slug'] ) ? sanitize_key( (string) $args['slug'] ) : '';
@@ -149,6 +161,9 @@ class BotBlockerAddonFiles {
 		}
 		if ( empty( $addon['valid'] ) ) {
 			return new WP_Error( 'package_invalid', __( 'Add-on package does not match the BotBlocker add-on contract.', 'botblocker-security' ) );
+		}
+		if ( ! BotBlockerAddons::licenseBlockAllows( $addon['license'] ) ) {
+			return new WP_Error( 'pro_required', __( 'This add-on requires an active BotBlocker PRO license of the matching tier.', 'botblocker-security' ) );
 		}
 
 		$core_version = isset( $args['core_version'] ) && is_string( $args['core_version'] ) && $args['core_version'] !== ''
@@ -264,12 +279,95 @@ class BotBlockerAddonFiles {
 		}
 	}
 
+	public static function verifyAddonPackageChecksum( string $zip_file, string $expected_sha ) {
+		$expected_sha = strtolower( trim( $expected_sha ) );
+		if ( '' === $expected_sha ) {
+			return true;
+		}
+		if ( ! preg_match( '/^[0-9a-f]{64}$/', $expected_sha ) ) {
+			return new WP_Error( 'addon_checksum_invalid', __( 'The add-on catalog published an invalid checksum. Installation aborted.', 'botblocker-security' ) );
+		}
+		$actual = @hash_file( 'sha256', $zip_file );
+		if ( ! is_string( $actual ) || ! hash_equals( $expected_sha, strtolower( $actual ) ) ) {
+			return new WP_Error( 'addon_checksum_mismatch', __( 'The add-on package does not match the checksum published in the catalog. Installation aborted.', 'botblocker-security' ) );
+		}
+		return true;
+	}
+
+	private static function catalogChecksumForSlug( string $slug ): string {
+		if ( '' === $slug ) {
+			return '';
+		}
+		$override = strtolower( trim( (string) apply_filters( 'bbcs_addon_expected_sha256', '', $slug ) ) );
+		if ( preg_match( '/^[0-9a-f]{64}$/', $override ) ) {
+			return $override;
+		}
+		if ( ! class_exists( 'BotBlockerAddonsMarket' ) ) {
+			return '';
+		}
+		foreach ( BotBlockerAddonsMarket::load() as $item ) {
+			if ( ! is_array( $item ) || BotBlockerAddonsMarket::itemSlug( $item ) !== $slug ) {
+				continue;
+			}
+			$sha = isset( $item['sha256'] ) ? strtolower( trim( (string) $item['sha256'] ) ) : '';
+			return preg_match( '/^[0-9a-f]{64}$/', $sha ) ? $sha : '';
+		}
+		return '';
+	}
+
+	public static function addonTmpRoot(): string {
+		$root = trailingslashit( BotBlockerMultisite::getUploadsDir() ) . 'addons-tmp/';
+		if ( ! is_dir( $root ) ) {
+			wp_mkdir_p( $root );
+		}
+		if ( is_dir( $root ) && ! file_exists( $root . 'index.php' ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			file_put_contents( $root . 'index.php', "<?php\n// Silence is golden.\n" );
+		}
+		return $root;
+	}
+
+	public static function purgeStaleAddonTmp( string $root, int $max_age ): void {
+		if ( ! is_dir( $root ) ) {
+			return;
+		}
+		$entries = scandir( $root );
+		if ( $entries === false ) {
+			return;
+		}
+		$cutoff = time() - $max_age;
+		foreach ( $entries as $entry ) {
+			if ( $entry === '.' || $entry === '..' ) {
+				continue;
+			}
+			$path = $root . $entry;
+			if ( ! is_dir( $path ) ) {
+				continue;
+			}
+			$mtime = filemtime( $path );
+			if ( $mtime !== false && $mtime < $cutoff ) {
+				self::rrmdir( $path );
+			}
+		}
+	}
+
 	public static function installAddonPackage( string $zip_file, array $args = array() ) {
 		if ( BotBlockerAddons::isLocalMode() ) {
 			return new WP_Error( 'local_mode', __( 'Add-on package install is disabled in local add-on mode.', 'botblocker-security' ) );
 		}
 		if ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS ) {
 			return new WP_Error( 'file_mods_disabled', __( 'File modifications are disabled.', 'botblocker-security' ) );
+		}
+
+		$slug = isset( $args['slug'] ) ? sanitize_key( (string) $args['slug'] ) : '';
+		$expected_sha = isset( $args['sha256'] ) && is_string( $args['sha256'] ) ? $args['sha256'] : '';
+		if ( '' === trim( $expected_sha ) ) {
+			$expected_sha = self::catalogChecksumForSlug( $slug );
+		}
+		$checksum = self::verifyAddonPackageChecksum( $zip_file, $expected_sha );
+		if ( is_wp_error( $checksum ) ) {
+			self::addonInstallDebugLog( 'install[' . $slug . ']: checksum rejected: ' . $checksum->get_error_code() );
+			return $checksum;
 		}
 
 		$filename       = isset( $args['filename'] ) && is_string( $args['filename'] ) ? $args['filename'] : '';
@@ -285,7 +383,9 @@ class BotBlockerAddonFiles {
 			return new WP_Error( 'fs_unavailable', __( 'WordPress filesystem is unavailable.', 'botblocker-security' ) );
 		}
 
-		$tmp_dir = trailingslashit( get_temp_dir() ) . 'bbcs-addon-' . wp_generate_uuid4();
+		$tmp_root = self::addonTmpRoot();
+		self::purgeStaleAddonTmp( $tmp_root, HOUR_IN_SECONDS );
+		$tmp_dir = $tmp_root . wp_generate_uuid4();
 		if ( ! wp_mkdir_p( $tmp_dir ) ) {
 			return new WP_Error( 'tmp_failed', __( 'Failed to create temporary add-on directory.', 'botblocker-security' ) );
 		}

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace BotBlocker\Component;
 
+use BotBlockerAddons;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -152,11 +153,27 @@ final class TextInput extends Base {
 	}
 
 	public function render( bool $return = false ): string {
+		$gated_tier = '';
+		if ( class_exists( 'BotBlockerAddons' ) ) {
+			$gated_tier = BotBlockerAddons::isGatedField( $this->name );
+		}
+		if ( $gated_tier !== '' ) {
+			$this->disabled = true;
+			$stored         = BotBlockerAddons::storedValue( $this->name );
+			if ( is_scalar( $stored ) ) {
+				$this->value = (string) $stored;
+			}
+		}
 		$html = '<div class="bbcs-field"' . $this->anchor_attr() . '>';
 
-		if ( $this->label !== '' ) {
+		if ( $this->label !== '' || $gated_tier !== '' ) {
 			$html .= '<div class="bbcs-field-label">';
-			$html .= '<span>' . self::escape( $this->label ) . '</span>';
+			if ( $this->label !== '' ) {
+				$html .= '<span>' . self::escape( $this->label ) . '</span>';
+			}
+			if ( $gated_tier !== '' ) {
+				$html .= ' <span class="bbcs-pill bbcs-pill--pro">' . self::escape( BotBlockerAddons::gatedTierLabel( $gated_tier ) ) . '</span>';
+			}
 			$html .= self::help( $this->tooltip, $this->doc_url );
 			$html .= '</div>';
 		}
@@ -181,7 +198,8 @@ final class TextInput extends Base {
 
 		if ( $this->suffix_select !== null ) {
 			$html .= '<select class="bbcs-field-suffix bbcs-field-suffix-select" name="' . self::escape( $this->suffix_select['name'], 'attr' ) . '"'
-				. ( $this->disabled ? ' disabled' : '' ) . '>';
+				. ( $gated_tier !== '' ? ' title="' . self::escape( BotBlockerAddons::gatedTierLabel( $gated_tier ), 'attr' ) . '"' : '' )
+			. ( $this->disabled ? ' disabled' : '' ) . '>';
 			foreach ( $this->suffix_select['options'] as $option_value => $option_label ) {
 				$html .= '<option value="' . self::escape( (string) $option_value, 'attr' ) . '"'
 					. ( (string) $option_value === $this->suffix_select['value'] ? ' selected' : '' ) . '>'

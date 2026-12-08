@@ -11,6 +11,7 @@ final class Botblocker_SetupWizard_ViewModel {
 	public $version;
 	/** @var bool Whether a PRO license is active. */
 	public $has_pro;
+	public $early_license_allows;
 	/** @var bool Whether the Early Init addon is active. */
 	public $early_addon_active;
 	/** @var bool Whether Early Init is available (PRO + addon active). */
@@ -67,7 +68,8 @@ final class Botblocker_SetupWizard_ViewModel {
 		$this->version           = defined( 'BOTBLOCKER_VERSION' ) ? BOTBLOCKER_VERSION : '';
 		$this->has_pro             = class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive();
 		$this->early_addon_active  = class_exists( 'BotBlockerGateway' ) && ! empty( BotBlockerGateway::isEnabled( 'early_init' ) );
-		$this->early_available     = $this->has_pro && $this->early_addon_active;
+		$this->early_license_allows = BotBlockerAddons::earlyInitLicenseAllows();
+		$this->early_available     = BotBlockerAddons::canEnableEarlyInit();
 		$this->early_init_slug     = class_exists( 'BotBlockerGateway' ) ? BotBlockerGateway::firstSlug( 'early_init', 'bbcs-early-init' ) : 'bbcs-early-init';
 		$this->contact_email     = wp_get_current_user()->user_email;
 		$this->contact_collected = (bool) BotBlockerMultisite::getOption( 'bbcs_contact_email_collected', false );

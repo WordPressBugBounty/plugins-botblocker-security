@@ -225,17 +225,11 @@ trait BotBlocker_SetupWizardAjaxTrait {
 			wp_send_json_error( __( 'Invalid initialization mode.', 'botblocker-security' ) );
 		}
 
-		// Early init requires PRO
-		if ( $init_mode === 'early' && ! BotBlockerPro::isActive() ) {
-			wp_send_json_error( __( 'Early initialization requires PRO license.', 'botblocker-security' ) );
-		}
-
-		// Early Init also requires the Early Init addon to be active
-		if ( $init_mode === 'early' ) {
-			$early_addon_active = class_exists( 'BotBlockerGateway' ) && BotBlockerGateway::isRegistered( 'early_init' );
-			if ( ! $early_addon_active ) {
-				wp_send_json_error( __( 'Early Init requires the Early Init addon to be enabled. Please enable it on the Addons page.', 'botblocker-security' ) );
+		if ( $init_mode === 'early' && ! BotBlockerAddons::canEnableEarlyInit() ) {
+			if ( ! BotBlockerAddons::earlyInitLicenseAllows() ) {
+				wp_send_json_error( __( 'Early initialization requires PRO license.', 'botblocker-security' ) );
 			}
+			wp_send_json_error( __( 'Early Init requires the Early Init addon to be enabled. Please enable it on the Addons page.', 'botblocker-security' ) );
 		}
 
 		global $wpdb;
@@ -254,7 +248,7 @@ trait BotBlocker_SetupWizardAjaxTrait {
 		);
 
 		// Save Early Init setting and perform file system cleanup for the selected mode
-		if ( $init_mode === 'early' && BotBlockerPro::isActive() ) {
+		if ( $init_mode === 'early' ) {
 			if ( ! BotBlockerInstall::setEarlyInitEnabled( true ) ) {
 				wp_send_json_error( __( 'Failed to configure Early Init. Check filesystem permissions and try again, or set up Early Init manually.', 'botblocker-security' ) );
 			}
@@ -294,6 +288,7 @@ trait BotBlocker_SetupWizardAjaxTrait {
 			array(
 				'redis'     => $redis_available,
 				'memcached' => $memcached_available,
+				'apcu'      => (bool) BotBlockerEnv::check_apcu(),
 			)
 		);
 	}
@@ -307,87 +302,24 @@ trait BotBlocker_SetupWizardAjaxTrait {
 
 		$cache_type = isset( $_POST['cache_type'] ) ? sanitize_text_field( wp_unslash( $_POST['cache_type'] ) ) : 'none';
 
-		if ( ! in_array( $cache_type, array( 'redis', 'memcached', 'none' ) ) ) {
+		if ( ! in_array( $cache_type, array( 'redis', 'memcached', 'apcu', 'none' ), true ) ) {
 			wp_send_json_error( __( 'Invalid cache type.', 'botblocker-security' ) );
 		}
 
-		global $wpdb;
-
-		if ( $cache_type === 'redis' ) {
-			$probe = BotBlockerCache::testRedisConnection();
-			if ( ! $probe['ok'] ) {
-				wp_send_json_error( __( 'Redis is not reachable. Connect it before enabling the cache.', 'botblocker-security' ) );
-			}
-			// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->replace(
-				$wpdb->bbcs_settings,
-				array(
-					'key'   => 'redis_enable',
-					'value' => '1',
-				),
-				array( '%s', '%s' )
-			);
-			// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->replace(
-				$wpdb->bbcs_settings,
-				array(
-					'key'   => 'memcached_enable',
-					'value' => '0',
-				),
-				array( '%s', '%s' )
-			);
-		} elseif ( $cache_type === 'memcached' ) {
-			$probe = BotBlockerCache::testMemcachedConnection();
-			if ( ! $probe['ok'] ) {
-				wp_send_json_error( __( 'Memcached is not reachable. Connect it before enabling the cache.', 'botblocker-security' ) );
-			}
-			// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->replace(
-				$wpdb->bbcs_settings,
-				array(
-					'key'   => 'redis_enable',
-					'value' => '0',
-				),
-				array( '%s', '%s' )
-			);
-			// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->replace(
-				$wpdb->bbcs_settings,
-				array(
-					'key'   => 'memcached_enable',
-					'value' => '1',
-				),
-				array( '%s', '%s' )
-			);
-		} else {
-			// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->replace(
-				$wpdb->bbcs_settings,
-				array(
-					'key'   => 'redis_enable',
-					'value' => '0',
-				),
-				array( '%s', '%s' )
-			);
-			// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->replace(
-				$wpdb->bbcs_settings,
-				array(
-					'key'   => 'memcached_enable',
-					'value' => '0',
-				),
-				array( '%s', '%s' )
-			);
-		}
+		$selection = BotBlockerCache::applyBackendSelection(
+			array(
+				'redis_enable'     => (int) ( $cache_type === 'redis' ),
+				'memcached_enable' => (int) ( $cache_type === 'memcached' ),
+				'apcu_enable'      => (int) ( $cache_type === 'apcu' ),
+			)
+		);
 
 		if ( class_exists( 'BotBlockerFileRenderer' ) ) {
 			BotBlockerFileRenderer::generateSettingsFile();
+		}
+
+		if ( $selection['warning'] !== '' ) {
+			wp_send_json_error( $selection['warning'] );
 		}
 
 		wp_send_json_success( array( 'cache_type' => $cache_type ) );

@@ -143,9 +143,11 @@ class BotBlockerBackend {
 			}
 			foreach ( $write as $sock ) {
 				$idx = array_search( $sock, $sockets, true );
-				unset( $sockets[ $idx ] );
-				if ( @stream_socket_get_name( $sock, true ) !== false ) {
-					$alive[] = $idx;
+				if ( false !== $idx ) {
+					unset( $sockets[ $idx ] );
+					if ( @stream_socket_get_name( $sock, true ) !== false ) {
+						$alive[] = $idx;
+					}
 				}
 				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 				@fclose( $sock );

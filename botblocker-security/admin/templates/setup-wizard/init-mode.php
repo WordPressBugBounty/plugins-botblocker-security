@@ -34,7 +34,7 @@ return static function ( Botblocker_SetupWizard_ViewModel $d ): void { ?>
 			<div class="bbcs-wizcard bbcs-wizcard--pro" data-init="early">
 				<?php if ( ! $d->early_available ) : ?>
 				<div class="bbcs-wizcard-pro-overlay">
-					<?php if ( ! $d->has_pro ) : ?>
+					<?php if ( ! $d->early_license_allows ) : ?>
 					<div class="bbcs-wizcard-pro-badge"><svg class="bbcs-ico bbcs-ico--xs"><use href="#bbcs-i-lock"></use></svg> <?php esc_html_e( 'PRO only', 'botblocker-security' ); ?></div>
 					<a class="bbcs-wizcard-pro-link" href="<?php echo esc_url( $d->pro_url ); ?>"><?php esc_html_e( 'View plans', 'botblocker-security' ); ?></a>
 					<?php else : ?>

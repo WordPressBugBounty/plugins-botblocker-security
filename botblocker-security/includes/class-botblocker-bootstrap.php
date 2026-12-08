@@ -184,6 +184,8 @@ class BotBlockerBootstrap {
 
 		/* Include the BotBlocker main interface class file */
 		$plugin = new BotBlockerSecurity();
+		/* Entitlement filters must be live before the pre-run providers read their settings */
+		BotBlockerAddons::registerEntitlementFilters();
 		BotBlockerAddons::includePreRunAddons();
 		$plugin->run();
 

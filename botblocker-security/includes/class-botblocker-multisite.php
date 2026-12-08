@@ -23,6 +23,7 @@ final class BotBlockerMultisite {
 		return array(
 			'bbcs_network_license_key',
 			'bbcs_network_cloud_api_key',
+			'bbcs_license_expires_at',
 		);
 	}
 

@@ -3046,7 +3046,6 @@ if ( ! function_exists( 'bbcs_get_wp_ability_definitions' ) ) {
 			if ( ! bbcs_wp_ability_write_setting( 'disable', $value ) ) {
 				return new WP_Error( 'ability_execution_failed', __( 'The protection state could not be saved.', 'botblocker-security' ) );
 			}
-			BotBlockerEarlyPhaseDedup::dedup( 'disable', $value );
 			bbcs_wp_ability_audit(
 				'botblocker/set-protection',
 				'protection_changed',

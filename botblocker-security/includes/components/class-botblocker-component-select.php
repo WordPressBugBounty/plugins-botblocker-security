@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace BotBlocker\Component;
 
+use BotBlockerAddons;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -95,11 +96,29 @@ final class Select extends Base {
 	}
 
 	public function render( bool $return = false ): string {
+		$gated_tier = '';
+		if ( class_exists( 'BotBlockerAddons' ) ) {
+			$gated_tier = BotBlockerAddons::isGatedField( $this->name );
+		}
+		if ( $gated_tier !== '' ) {
+			$this->disabled = true;
+			$stored         = BotBlockerAddons::storedValue( $this->name );
+			if ( $stored !== null ) {
+				$this->value = $stored;
+			}
+		}
 		$attrs = $this->toHtmlAttrs();
+		if ( $gated_tier !== '' ) {
+			$attrs['title'] = BotBlockerAddons::gatedTierLabel( $gated_tier );
+		}
 		$attrs['class'] = self::classes( array( 'bbcs_text_input_input', $this->input_class ) );
 
 		$html  = '<div class="' . self::classes( $this->cssClasses( 'bbcs_text_input' ) ) . '">';
-		$html .= '<div class="bbcs_label_input_box"><span class="bbcs-label-input">' . self::escape( $this->label ) . '</span>' . self::help( $this->tooltip, $this->doc_url ) . '</div>';
+		$html .= '<div class="bbcs_label_input_box"><span class="bbcs-label-input">' . self::escape( $this->label ) . '</span>';
+		if ( $gated_tier !== '' ) {
+			$html .= ' <span class="bbcs-pill bbcs-pill--pro">' . self::escape( $attrs['title'] ) . '</span>';
+		}
+		$html .= self::help( $this->tooltip, $this->doc_url ) . '</div>';
 		$html .= '<div class="bbcs_text_input_inner"><select' . self::attrs( $attrs ) . '>';
 		foreach ( $this->options as $option_value => $option_label ) {
 			$html .= '<option value="' . self::escape( $option_value, 'attr' ) . '"' . selected( $this->value, (string) $option_value, false ) . '>' . self::escape( $option_label ) . '</option>';

@@ -131,7 +131,6 @@ return static function (Botblocker_SetupGuideViewModel $data, string $mode): voi
 
 	</div>
 
-	<!-- ── Rail: 3 cards ── -->
 	<div class="bbcs-rail">
 
 		<!-- System toggles card (toggle switches like sidebar) -->
@@ -141,6 +140,15 @@ return static function (Botblocker_SetupGuideViewModel $data, string $mode): voi
 			<?php
 			$render_toggles = require BOTBLOCKER_DIR . 'admin/templates/shared/system-toggles.php';
 			$render_toggles( $data->sidebar->toggles );
+			?>
+		<?php } ); ?>
+
+		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?>
+		<?php echo Card::make()->block( static function () use ( $data ): void { ?>
+			<div class="bbcs-section-title bbcs-fs-md bbcs-mb-3"><?php echo esc_html( __( 'Cache for visitors checks', 'botblocker-security' ) ); ?></div>
+			<?php
+			$render_cache = require BOTBLOCKER_DIR . 'admin/templates/shared/cache-toggles.php';
+			$render_cache( $data->sidebar->toggles );
 			?>
 		<?php } ); ?>
 

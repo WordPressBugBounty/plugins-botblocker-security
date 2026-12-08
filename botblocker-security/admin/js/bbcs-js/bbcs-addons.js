@@ -109,7 +109,7 @@
             if (error === 'package_slug') msg = L.package_slug || 'The package root folder must be a valid slug.';
             if (error === 'package_invalid') msg = L.package_invalid || 'The package does not match the BotBlocker add-on contract.';
             if (error === 'manifest_missing') msg = L.manifest_missing || 'Add-on package must include bbcs-addon.json.';
-            if (error === 'pro_required') msg = L.pro_required || 'Official BotBlocker add-ons require BotBlocker PRO. Custom ZIP add-ons can still be uploaded.';
+            if (error === 'pro_required') msg = L.pro_required || 'This add-on requires an active BotBlocker PRO license of the matching tier.';
             if (error === 'slug_mismatch') msg = L.slug_mismatch || 'The package slug does not match the requested add-on.';
             if (error === 'requires_php') msg = L.requires_php || 'This add-on requires a newer PHP version.';
             if (error === 'file_mods_disabled') msg = L.file_mods_disabled || 'File modifications are disabled for this WordPress installation.';
@@ -287,6 +287,12 @@
         });
     }
 
+    function dropEmptyAvailableGroup($grid) {
+        if (!$grid.find('.bbcs-addon--available').length) {
+            $('#bbcs-addon-group-available').remove();
+        }
+    }
+
     function loadMarketCatalog() {
         var $grid = $('#bbcs-market-grid');
         if (!$grid.length || String($grid.attr('data-bbcs-market-lazy')) !== '1') { return; }
@@ -305,6 +311,7 @@
             $('#bbcs-market-catalog').remove();
 
             if (!res || !res.success) {
+                dropEmptyAvailableGroup($grid);
                 showNotice('warning', (window.bbcsAddonsL10n && bbcsAddonsL10n.catalog_error) || 'Failed to load add-on catalog.');
                 return;
             }
@@ -325,10 +332,12 @@
                 showNotice('warning', data.message || ((window.bbcsAddonsL10n && bbcsAddonsL10n.catalog_unavailable) || 'Add-on catalog is currently unavailable.'));
             }
 
+            dropEmptyAvailableGroup($grid);
             patchInstalledCards(data.market);
             updateUpdatesButton(data.updates_count);
         }).fail(function () {
             $grid.find('.bbcs-addon-skeleton').remove();
+            dropEmptyAvailableGroup($grid);
             showNotice('warning', (window.bbcsAddonsL10n && bbcsAddonsL10n.catalog_error) || 'Failed to load add-on catalog.');
         });
     }

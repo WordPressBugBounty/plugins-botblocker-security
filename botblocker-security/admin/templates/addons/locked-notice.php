@@ -18,8 +18,8 @@ return static function (Botblocker_AddonsViewModel $data): void {
 						<use href="#bbcs-i-crown"></use>
 					</svg></span>
 				<div>
-					<div class="bbcs-fw-bold bbcs-fs-md"><?php esc_html_e('Premium Addons', 'botblocker-security'); ?></div>
-					<div class="bbcs-dim bbcs-fs-xs"><?php esc_html_e('included with BotBlocker PRO', 'botblocker-security'); ?></div>
+					<div class="bbcs-fw-bold bbcs-fs-md"><?php esc_html_e('Most add-ons are free', 'botblocker-security'); ?></div>
+					<div class="bbcs-dim bbcs-fs-xs"><?php esc_html_e('BotBlocker PRO unlocks Early Init, Security Headers, Page Cache, and PRO options in free add-ons.', 'botblocker-security'); ?></div>
 				</div>
 			</div>
 			<div class="bbcs-row bbcs-g-2 bbcs-row--wrap">

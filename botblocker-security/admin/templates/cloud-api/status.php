@@ -160,17 +160,30 @@ return static function ( Botblocker_CloudApiViewModel $data ): void {
 				</tr>
 			</thead>
 			<tbody>
-				<?php foreach ( $data->pro_comparison as $row ) : ?>
+				<?php
+				$bbcs_comparison_sections = array_merge( array( array( '', $data->pro_comparison ) ), $data->addon_comparison );
+				?>
+				<?php foreach ( $bbcs_comparison_sections as list( $bbcs_section_title, $bbcs_section_rows ) ) : ?>
+					<?php if ( '' !== $bbcs_section_title ) : ?>
 					<tr>
-						<td><?php echo esc_html( $row->feature ); ?></td>
-						<td style="text-align:center">
+						<td colspan="3" class="bbcs-section-title bbcs-fs-md" style="padding-top:var(--bbcs-sp-4)"><?php echo esc_html( $bbcs_section_title ); ?></td>
+					</tr>
+					<?php endif; ?>
+				<?php foreach ( $bbcs_section_rows as $row ) : ?>
+					<tr>
+						<td><?php echo esc_html( $row->feature ); ?>
+							<?php if ( '' !== $row->tier_label ) : ?>
+								<span class="bbcs-pill bbcs-pill--violet"><?php echo esc_html( $row->tier_label ); ?></span>
+							<?php endif; ?>
+						</td>
+						<td style="text-align:center;vertical-align:middle">
 							<?php if ( $row->free ) : ?>
 								<svg class="bbcs-ico bbcs-ico--sm bbcs-tx-green" aria-label="<?php esc_attr_e( 'Included', 'botblocker-security' ); ?>"><use href="#bbcs-i-check"></use></svg>
 							<?php else : ?>
 								<span class="bbcs-dim" aria-label="<?php esc_attr_e( 'Not included', 'botblocker-security' ); ?>">-</span>
 							<?php endif; ?>
 						</td>
-						<td style="text-align:center">
+						<td style="text-align:center;vertical-align:middle">
 							<?php if ( $row->pro ) : ?>
 								<svg class="bbcs-ico bbcs-ico--sm bbcs-tx-green" aria-label="<?php esc_attr_e( 'Included', 'botblocker-security' ); ?>"><use href="#bbcs-i-check"></use></svg>
 							<?php else : ?>
@@ -178,6 +191,7 @@ return static function ( Botblocker_CloudApiViewModel $data ): void {
 							<?php endif; ?>
 						</td>
 					</tr>
+				<?php endforeach; ?>
 				<?php endforeach; ?>
 			</tbody>
 		</table>

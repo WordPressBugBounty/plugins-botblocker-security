@@ -26,55 +26,6 @@ class BotBlockerSettingsHooks {
 			}
 		}
 
-		// Truth-toggle: enabling a cache backend is persisted only when the
-		// backend answers a real connection probe against the submitted
-		// host/port. A failed probe forces the flag off and warns the admin.
-		if ( isset( $_POST['redis_enable'] ) && $_POST['redis_enable'] !== '0' ) {
-			$probe = BotBlockerCache::testRedisConnection(
-				isset( $_POST['redis_host'] ) ? sanitize_text_field( wp_unslash( $_POST['redis_host'] ) ) : null,
-				isset( $_POST['redis_port'] ) ? (int) $_POST['redis_port'] : null,
-				isset( $_POST['redis_password'] ) ? sanitize_text_field( wp_unslash( $_POST['redis_password'] ) ) : null,
-				isset( $_POST['redis_prefix'] ) ? sanitize_text_field( wp_unslash( $_POST['redis_prefix'] ) ) : null,
-				isset( $_POST['redis_database'] ) ? (int) $_POST['redis_database'] : null
-			);
-			if ( ! $probe['ok'] ) {
-				$_POST['redis_enable'] = '0';
-				BBCS_Toastify::flash(
-					esc_html__( 'Redis backend is not reachable — the integration was left disabled.', 'botblocker-security' ),
-					BBCS_Toastify::TYPE_WARNING,
-					BBCS_Toastify::PAGE_INTEGRATIONS
-				);
-			}
-		}
-		if ( isset( $_POST['memcached_enable'] ) && $_POST['memcached_enable'] !== '0' ) {
-			$probe = BotBlockerCache::testMemcachedConnection(
-				isset( $_POST['memcached_host'] ) ? sanitize_text_field( wp_unslash( $_POST['memcached_host'] ) ) : null,
-				isset( $_POST['memcached_port'] ) ? (int) $_POST['memcached_port'] : null,
-				isset( $_POST['memcached_prefix'] ) ? sanitize_text_field( wp_unslash( $_POST['memcached_prefix'] ) ) : null
-			);
-			if ( ! $probe['ok'] ) {
-				$_POST['memcached_enable'] = '0';
-				BBCS_Toastify::flash(
-					esc_html__( 'Memcached backend is not reachable — the integration was left disabled.', 'botblocker-security' ),
-					BBCS_Toastify::TYPE_WARNING,
-					BBCS_Toastify::PAGE_INTEGRATIONS
-				);
-			}
-		}
-		if ( isset( $_POST['apcu_enable'] ) && $_POST['apcu_enable'] !== '0' ) {
-			$probe = BotBlockerCache::testApcuConnection(
-				isset( $_POST['apcu_prefix'] ) ? sanitize_text_field( wp_unslash( $_POST['apcu_prefix'] ) ) : null
-			);
-			if ( ! $probe['ok'] ) {
-				$_POST['apcu_enable'] = '0';
-				BBCS_Toastify::flash(
-					esc_html__( 'APCu backend is not reachable — the integration was left disabled.', 'botblocker-security' ),
-					BBCS_Toastify::TYPE_WARNING,
-					BBCS_Toastify::PAGE_INTEGRATIONS
-				);
-			}
-		}
-
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is the plugin's own registry table
 		$current_settings = $wpdb->get_results( "SELECT `key`, `value` FROM `{$wpdb->bbcs_settings}`", ARRAY_A );
 		$current_settings = is_array( $current_settings ) ? $current_settings : array();
@@ -82,6 +33,14 @@ class BotBlockerSettingsHooks {
 		foreach ( $current_settings as $current_row ) {
 			if ( isset( $current_row['key'] ) ) {
 				$current_map[ (string) $current_row['key'] ] = (string) ( $current_row['value'] ?? '' );
+			}
+		}
+
+		$requested_backends = array();
+		foreach ( BotBlockerCache::BACKEND_FLAGS as $flag ) {
+			if ( isset( $_POST[ $flag ] ) && ! is_array( $_POST[ $flag ] ) ) {
+				$raw                         = sanitize_text_field( wp_unslash( (string) $_POST[ $flag ] ) );
+				$requested_backends[ $flag ] = (int) ( $raw !== '' && $raw !== '0' );
 			}
 		}
 
@@ -170,6 +129,9 @@ class BotBlockerSettingsHooks {
 
 		$bbcs_settings_obj = BotBlocker::getInstance()->settings;
 		foreach ( $checkbox_fields as $field ) {
+			if ( in_array( $field, BotBlockerCache::BACKEND_FLAGS, true ) ) {
+				continue;
+			}
 			if ( array_key_exists( $field, $_POST ) ) {
 				$raw   = is_array( $_POST[ $field ] ) ? '' : sanitize_text_field( wp_unslash( (string) $_POST[ $field ] ) );
 				$value = ( $raw !== '' && $raw !== '0' ) ? '1' : '0';
@@ -270,8 +232,19 @@ class BotBlockerSettingsHooks {
 						// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 						error_log( '[BBCS DEBUG] [Settings] replace failed for key ' . $key . ': ' . $wpdb->last_error );
 					}
+				} elseif ( $bbcs_settings_obj instanceof BotBlockerSettings ) {
+					$decoded = json_decode( (string) $prepared_value, true );
+					if ( json_last_error() !== JSON_ERROR_NONE ) {
+						$decoded = $prepared_value;
+					}
+					$bbcs_settings_obj->assignSettings( array( $key => $decoded ) );
 				}
 			}
+		}
+
+		$selection = BotBlockerCache::applyBackendSelection( $requested_backends, $current_map );
+		if ( $selection['warning'] !== '' ) {
+			BBCS_Toastify::flash( esc_html( $selection['warning'] ), BBCS_Toastify::TYPE_WARNING, BBCS_Toastify::PAGE_INTEGRATIONS );
 		}
 
 		BotBlockerFileRenderer::generateSettingsFile();
@@ -498,6 +471,10 @@ class BotBlockerSettingsHooks {
 		$early_post = isset( $_POST['early_init_enable'] ) ? (int) $_POST['early_init_enable'] : null;
 		$mu_post    = isset( $_POST['mu_enable'] ) ? (int) $_POST['mu_enable'] : null;
 
+		if ( $early_post === 1 && ! BotBlockerAddons::canEnableEarlyInit() ) {
+			$early_post = 0;
+		}
+
 		if ( $early_post !== null ) {
 			BotBlockerEarlyPhaseDedup::dedup( 'early_init_enable', $early_post );
 			BotBlockerInstall::setEarlyInitEnabled( $early_post === 1 );
@@ -522,7 +499,7 @@ class BotBlockerSettingsHooks {
 			// Neither was in POST – read current state for filesystem actions.
 			$final_state = BotBlockerEarlyPhaseDedup::dedup( 'disable', 0 );
 			if ( $final_state['early_init_enable'] === 1 ) {
-				BotBlockerInstall::setEarlyInitEnabled( true );
+				BotBlockerInstall::setEarlyInitEnabled( BotBlockerAddons::canEnableEarlyInit() );
 			} elseif ( $final_state['mu_enable'] === 1 ) {
 				BotBlockerInstall::setEarlyInitEnabled( false, array( 'reason' => 'mu_switch' ) );
 				BotBlockerInstall::installMuPlugin();

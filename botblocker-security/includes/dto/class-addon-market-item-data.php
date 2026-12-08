@@ -28,6 +28,15 @@ final class Botblocker_AddonMarketItemData {
 	public $is_incompatible;
 	/** @var bool */
 	public $is_installed;
+	public $is_broken;
+	/** @var string */
+	public $license_mode;
+	/** @var string */
+	public $license_tier;
+	/** @var string */
+	public $tagline;
+	/** @var string[] */
+	public $highlights;
 
 	public function __construct( array $raw ) {
 		$this->name           = (string) ( $raw['name'] ?? $raw['slug'] ?? '' );
@@ -41,5 +50,35 @@ final class Botblocker_AddonMarketItemData {
 		$this->show_installed = (bool) ( $raw['show_installed'] ?? false );
 		$this->is_incompatible = (bool) ( $raw['is_incompatible'] ?? false );
 		$this->is_installed    = (bool) ( $raw['is_installed'] ?? false );
+		$license              = BotBlockerAddons::normalizeLicense( $raw, $this->slug );
+		$this->is_broken       = ! $this->is_installed && $license === null;
+		$this->license_mode    = $license['mode'] ?? '';
+		$this->license_tier    = $license['tier'] ?? '';
+		$this->tagline         = self::cardTagline( $raw );
+		$this->highlights      = self::cardHighlights( $raw );
+	}
+
+	public static function cardTagline( array $raw ): string {
+		if ( isset( $raw['ui']['tagline'] ) && is_scalar( $raw['ui']['tagline'] ) ) {
+			return trim( (string) $raw['ui']['tagline'] );
+		}
+		return '';
+	}
+
+	public static function cardHighlights( array $raw ): array {
+		$highlights = array();
+		if ( ! isset( $raw['ui']['highlights'] ) || ! is_array( $raw['ui']['highlights'] ) ) {
+			return $highlights;
+		}
+		foreach ( $raw['ui']['highlights'] as $highlight ) {
+			if ( ! is_scalar( $highlight ) ) {
+				continue;
+			}
+			$highlight = trim( (string) $highlight );
+			if ( $highlight !== '' ) {
+				$highlights[] = $highlight;
+			}
+		}
+		return $highlights;
 	}
 }

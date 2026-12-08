@@ -55,7 +55,7 @@ final class AddonsSummary extends Base {
 		$html = '<div class="bbcs-addons-dash">';
 
 		if ( $this->addons_locked ) {
-			$html .= '<div class="alert alert-warning p-2 mb-2 bbcs-addons-off-text">' . esc_html__( 'Add-ons locked. Activate Cloud API to use marketplace features.', 'botblocker-security' ) . '</div>';
+			$html .= '<div class="alert alert-warning p-2 mb-2 bbcs-addons-off-text">' . esc_html__( 'Paid add-ons require an active BotBlocker PRO license. Free add-ons install without one.', 'botblocker-security' ) . '</div>';
 		}
 
 		if ( empty( $this->addons ) ) {

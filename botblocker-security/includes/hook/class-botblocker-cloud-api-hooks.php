@@ -182,6 +182,9 @@ class BotBlockerCloudApiHooks {
 		if ( null !== $error && ( ! is_array( $cloud ) || empty( $cloud['expired'] ) ) ) {
 			$retry = true;
 		}
+		if ( null === $error ) {
+			self::refreshApiInternal();
+		}
 		return array(
 			'error' => $error,
 			'retry' => $retry,
@@ -223,8 +226,19 @@ class BotBlockerCloudApiHooks {
 			$bbcs_propagate['force_cloud_validation'] = 0;
 		}
 		BotBlockerMultisite::syncCloudSettingsNetwork( $bbcs_propagate );
+		self::syncSingletonSettings( $bbcs_propagate );
 
 		return null;
+	}
+
+	private static function syncSingletonSettings( array $settings ): void {
+		$BBCS = BotBlocker::getInstance();
+		if ( ! $BBCS || ! $BBCS->settings ) {
+			return;
+		}
+		foreach ( $settings as $key => $value ) {
+			$BBCS->settings->{$key} = $value;
+		}
 	}
 
 	public static function refreshApi(): void {
@@ -257,7 +271,9 @@ class BotBlockerCloudApiHooks {
 		wp_unschedule_hook( self::RETRY_HOOK );
 		// BBCS-MULTISITE
 		BotBlockerMultisite::syncCloudSettingsNetwork( BotBlockerPro::disconnectedSettings() );
+		self::syncSingletonSettings( BotBlockerPro::disconnectedSettings() );
 
+		BotBlockerPro::clearLicenseExpiry();
 		BotBlockerPro::clearCache();
 	}
 

@@ -139,6 +139,25 @@
 
 (function ($) {
   "use strict";
+  // Only one cache backend can be on; the server applies the same rule on save.
+  var backendFlags = ['redis_enable', 'memcached_enable', 'apcu_enable'];
+  var selector = backendFlags.map(function (flag) { return '#bbcs-integrations-form input[name="' + flag + '"]'; }).join(',');
+
+  $(document).on('change', selector, function () {
+    if (this.value !== '1') return;
+    var enabled = this.name;
+    backendFlags.forEach(function (flag) {
+      if (flag === enabled) return;
+      var $toggle = $('#bbcs-integrations-form .bbcs-toggle[data-field="' + flag + '"]');
+      if ($toggle.hasClass('is-on')) {
+        $toggle.trigger('click');
+      }
+    });
+  });
+})(jQuery);
+
+(function ($) {
+  "use strict";
   $(function () {
     var $panel = $('[data-tabpanel="wp-abilities"]');
     if (!$panel.length) return;

@@ -277,6 +277,9 @@ class BotBlockerInstall {
 
 	public static function createHitsTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_hits ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -347,6 +350,9 @@ class BotBlockerInstall {
 
 	public static function createHitsSuspiciousTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_hits_suspicious ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -417,6 +423,9 @@ class BotBlockerInstall {
 
 	public static function createHitsCloudTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_hits_cloud ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -487,6 +496,9 @@ class BotBlockerInstall {
 
 	public static function createSeTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_se ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -507,6 +519,9 @@ class BotBlockerInstall {
 
 	public static function createIpv4RulesTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_ipv4rules ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -531,6 +546,9 @@ class BotBlockerInstall {
 
 	public static function createIpv6RulesTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_ipv6rules ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -555,6 +573,9 @@ class BotBlockerInstall {
 
 	public static function createPathTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_path ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -574,6 +595,9 @@ class BotBlockerInstall {
 
 	public static function createRulesTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_rules ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -596,6 +620,9 @@ class BotBlockerInstall {
 
 	public static function createSettingsTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_settings ) ) {
+			return;
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->bbcs_settings ) ) === $wpdb->bbcs_settings ) {
@@ -615,6 +642,9 @@ class BotBlockerInstall {
 
 	public static function createProxyTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_proxy ) ) {
+			return;
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->bbcs_proxy ) ) === $wpdb->bbcs_proxy ) {
@@ -640,6 +670,9 @@ class BotBlockerInstall {
 
 	public static function createPtrcacheTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_ptrcache ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -657,6 +690,9 @@ class BotBlockerInstall {
 
 	public static function createLlmTrustedTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_llm_trusted ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -676,6 +712,9 @@ class BotBlockerInstall {
 
 	public static function createTlsFingerprintsTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_tls_fingerprints ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -695,6 +734,9 @@ class BotBlockerInstall {
 
 	public static function createCountersTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_counters ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -715,6 +757,9 @@ class BotBlockerInstall {
 
 	public static function createDailySummaryTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_daily_summary ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -821,6 +866,9 @@ class BotBlockerInstall {
 
 	public static function createPageFiltersTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_page_filters ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -860,6 +908,9 @@ class BotBlockerInstall {
 
 	public static function createCountriesTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_countries ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -879,6 +930,9 @@ class BotBlockerInstall {
 
 	public static function createFingerprintTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_fingerprint ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -901,6 +955,9 @@ class BotBlockerInstall {
 
 	public static function createSessionsTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_sessions ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -919,6 +976,9 @@ class BotBlockerInstall {
 
 	public static function createAuditLogTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_audit_log ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -946,6 +1006,9 @@ class BotBlockerInstall {
 
 	public static function createEdgeStatsTable(): void {
 		global $wpdb;
+		if ( empty( $wpdb->bbcs_edge_stats ) ) {
+			return;
+		}
 		$charset_collate = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 

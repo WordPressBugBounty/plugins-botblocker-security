@@ -209,9 +209,9 @@ trait BotBlockerCoreRateTrait {
 
 	private function recordAndGetRpm( string $prefix, string $value, int $window_minutes ): float {
 		$key    = $prefix . md5( $value );
-		$handle = BotBlockerCache::fileLock( $key );
+		$handle = $this->acquireRateLock( $key );
 
-		if ( $handle !== false && flock( $handle, LOCK_EX ) ) {
+		if ( $handle !== false ) {
 			try {
 				return $this->recordBucketHit( $key, $window_minutes, $handle );
 			} finally {
@@ -222,6 +222,21 @@ trait BotBlockerCoreRateTrait {
 		}
 
 		return $this->recordBucketHit( $key, $window_minutes );
+	}
+
+	private function acquireRateLock( string $key ) {
+		for ( $attempt = 0; $attempt < 5; $attempt++ ) {
+			$handle = BotBlockerCache::fileLock( $key );
+			if ( $handle !== false && flock( $handle, LOCK_EX ) ) {
+				return $handle;
+			}
+			if ( $handle !== false ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- release unusable handle before retry
+				fclose( $handle );
+			}
+			usleep( 30000 );
+		}
+		return false;
 	}
 
 	private function recordBucketHit( string $key, int $window_minutes, $held_lock = null ): float {

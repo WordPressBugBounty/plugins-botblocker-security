@@ -82,7 +82,7 @@ final class Botblocker_SidebarViewModel {
 		$early_addon = class_exists( 'BotBlockerGateway' ) && ! empty( BotBlockerGateway::isEnabled( 'early_init' ) );
 
 		$this->early_addon_active = $early_addon;
-		$this->early_available    = $this->cloud_api_active && $early_addon;
+		$this->early_available    = BotBlockerAddons::canEnableEarlyInit();
 		$this->contact_collected  = (int) BotBlockerMultisite::getOption( 'bbcs_contact_email_collected', 0 ) === 1;
 
 		$this->apply_early_init_disabled_message();
@@ -94,25 +94,21 @@ final class Botblocker_SidebarViewModel {
 		$this->toggles->early_init_available = $this->early_available;
 		$this->toggles->early_init_disabled  = ! $this->early_available;
 		$this->toggles->mu_checked           = (int) ( isset( $settings->mu_enable ) ? $settings->mu_enable : 0 );
-		$this->toggles->redis_disabled       = ! extension_loaded( 'redis' );
-		$this->toggles->redis_outage         = false;
-		$this->toggles->redis_checked        = (int) ( isset( $settings->redis_enable ) ? $settings->redis_enable : 0 );
-		if ( $this->toggles->redis_disabled ) {
-			$this->toggles->redis_checked = 0;
-		} elseif ( get_transient( 'bbcs_redis_unavailable' ) ) {
-			// Transient outage window: show the real effective state.
-			$this->toggles->redis_checked = 0;
-			$this->toggles->redis_outage  = true;
-		}
-		$this->toggles->memcached_disabled   = ! extension_loaded( 'memcached' );
-		$this->toggles->memcached_outage     = false;
-		$this->toggles->memcached_checked    = (int) ( isset( $settings->memcached_enable ) ? $settings->memcached_enable : 0 );
-		if ( $this->toggles->memcached_disabled ) {
-			$this->toggles->memcached_checked = 0;
-		} elseif ( get_transient( 'bbcs_memcached_unavailable' ) ) {
-			// Transient outage window: show the real effective state.
-			$this->toggles->memcached_checked = 0;
-			$this->toggles->memcached_outage  = true;
+		foreach ( array( 'redis', 'memcached', 'apcu' ) as $extension ) {
+			$flag        = $extension . '_enable';
+			$missing     = ! extension_loaded( $extension );
+			$disabled    = $missing || ( $extension === 'apcu' && BotBlockerEnv::check_apcu() !== 1 );
+			$enabled     = (int) ( $settings->{$flag} ?? 0 ) === 1;
+			$outage      = $enabled && ! $disabled && (bool) get_transient( 'bbcs_' . $extension . '_unavailable' );
+			$unreachable =! $enabled && ! $disabled && ! BotBlockerCache::isBackendReachable( $extension );
+
+			$this->toggles->cache_backends[ $flag ] = array(
+				'checked'     => (int) ( $enabled && ! $disabled && ! $outage ),
+				'missing'     => $missing,
+				'disabled'    => $disabled || $unreachable,
+				'outage'      => $outage,
+				'unreachable' => $unreachable,
+			);
 		}
 		$this->toggles->ptr_cache_checked    = (int) ( isset( $settings->ptr_cache_in_db ) ? $settings->ptr_cache_in_db : 1 );
 		
@@ -155,10 +151,11 @@ final class Botblocker_SidebarViewModel {
 	private function apply_early_init_disabled_message(): void {
 		// The message is about the add-on selection (option), not the gateway
 		// feature state: a selected add-on without PRO blames the license.
-		$addon_selected = class_exists( 'BotBlockerAddons' ) && BotBlockerAddons::isActive( 'bbcs-early-init' );
-		if ( ! $this->cloud_api_active && ! $addon_selected ) {
+		$addon_selected = BotBlockerAddons::isActive( 'bbcs-early-init' );
+		$license_allows = BotBlockerAddons::earlyInitLicenseAllows();
+		if ( ! $license_allows && ! $addon_selected ) {
 			$this->early_init_disabled_message = esc_html__( 'Requires BotBlocker PRO and the Early Init add-on.', 'botblocker-security' );
-		} elseif ( ! $this->cloud_api_active ) {
+		} elseif ( ! $license_allows ) {
 			$this->early_init_disabled_message = esc_html__( 'Requires active BotBlocker PRO', 'botblocker-security' );
 		} else {
 			$this->early_init_disabled_message = esc_html__( 'Requires the Early Init add-on to be enabled.', 'botblocker-security' );

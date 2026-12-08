@@ -476,6 +476,9 @@ trait BotBlockerAjaxIpRulesTrait {
 			$data['rule']    = BBCS_RULE_BLOCK;
 			$data['expires'] = BOTBLOCKER_EXP_INF;
 		}
+		if ( 0 === (int) $data['expires'] ) {
+			wp_send_json_error( __( 'Invalid expiry date provided.', 'botblocker-security' ) );
+		}
 
 	    /* phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotValidated */
 
@@ -672,6 +675,9 @@ trait BotBlockerAjaxIpRulesTrait {
 		if ( $data['rule'] === 'permanently_ban' ) {
 			$data['rule']    = BBCS_RULE_BLOCK;
 			$data['expires'] = BOTBLOCKER_EXP_INF;
+		}
+		if ( 0 === (int) $data['expires'] ) {
+			wp_send_json_error( __( 'Invalid expiry date provided.', 'botblocker-security' ) );
 		}
 	    /* phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotValidated */
 

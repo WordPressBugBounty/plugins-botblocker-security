@@ -32,6 +32,10 @@ final class Botblocker_AddonInstalledItemData {
 	public $update_url;
 	/** @var string */
 	public $update_requires_core;
+	/** @var string */
+	public $tagline;
+	/** @var string[] */
+	public $highlights;
 
 	public function __construct( string $slug, array $raw ) {
 		$this->name                = (string) ( $raw['name'] ?: $slug );
@@ -47,5 +51,7 @@ final class Botblocker_AddonInstalledItemData {
 		$this->broken              = (bool) ( $raw['broken'] ?? false );
 		$this->update_url          = (string) ( $raw['update_url'] ?? '' );
 		$this->update_requires_core = (string) ( $raw['update_requires_core'] ?? '' );
+		$this->tagline              = Botblocker_AddonMarketItemData::cardTagline( $raw );
+		$this->highlights           = Botblocker_AddonMarketItemData::cardHighlights( $raw );
 	}
 }

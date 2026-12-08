@@ -74,6 +74,8 @@ final class Botblocker_IntegrationsViewModel {
 	public $has_memcached_ext;
 	/** @var bool */
 	public $has_apcu_ext;
+	/** @var bool */
+	public $is_apcu_enabled;
 
 	/** @var bool */
 	public $is_cloud_api_active;
@@ -151,6 +153,7 @@ final class Botblocker_IntegrationsViewModel {
 		$this->has_redis_ext     = extension_loaded( 'redis' );
 		$this->has_memcached_ext = extension_loaded( 'memcached' );
 		$this->has_apcu_ext      = extension_loaded( 'apcu' );
+		$this->is_apcu_enabled   = BotBlockerEnv::check_apcu() === 1;
 
 		$this->is_cloud_api_active = BotBlockerPro::isActive();
 		$this->is_expired          = $this->is_cloud_api_active && BotBlockerPro::isExpired();

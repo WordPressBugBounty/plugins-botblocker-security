@@ -217,13 +217,13 @@ if ( ! function_exists( 'bbcs_wp_ability_addon_slug' ) ) {
 		if ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS ) {
 			return new WP_Error( 'ability_forbidden', __( 'File modifications are disabled.', 'botblocker-security' ) );
 		}
-		if ( ! class_exists( 'BotBlockerPro' ) || ! BotBlockerPro::isActive() ) {
-			return new WP_Error( 'ability_forbidden', __( 'Add-on install requires an active PRO license.', 'botblocker-security' ) );
-		}
 
 		$item = bbcs_wp_ability_addon_market_item( $slug );
 		if ( empty( $item ) ) {
 			return new WP_Error( 'ability_not_found', __( 'The add-on catalog has no entry with this slug.', 'botblocker-security' ) );
+		}
+		if ( ! BotBlockerAddons::canInstall( $slug ) ) {
+			return new WP_Error( 'ability_forbidden', __( 'This add-on requires an active PRO license of the matching tier.', 'botblocker-security' ) );
 		}
 		$url           = isset( $item['url'] ) && is_string( $item['url'] ) ? $item['url'] : '';
 		$requires_core = isset( $item['requires_core'] ) && is_string( $item['requires_core'] ) ? $item['requires_core'] : '';
@@ -340,6 +340,10 @@ if ( ! function_exists( 'bbcs_wp_ability_addon_slug' ) ) {
 		}
 		if ( $enabled && ! BotBlockerAddons::isCompatible( $addon ) ) {
 			return new WP_Error( 'ability_incompatible', __( 'The add-on is not compatible with the installed BotBlocker core.', 'botblocker-security' ) );
+		}
+		if ( $enabled && ! BotBlockerAddons::canActivate( $slug ) ) {
+			// Refusal without lifecycle and without an active-option write.
+			return new WP_Error( 'ability_forbidden', __( 'Activating this add-on requires an active PRO license of the matching tier.', 'botblocker-security' ) );
 		}
 
 		$previous = BotBlockerAddons::isActive( $slug );

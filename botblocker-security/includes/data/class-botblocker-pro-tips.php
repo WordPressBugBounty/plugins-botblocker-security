@@ -86,7 +86,7 @@ class BotBlockerProTips {
 		$tip->pro = true;
 		$tip->icon = 'crown';
 		$tip->title = __( 'Add-ons', 'botblocker-security' );
-		$tip->message = __( 'Hide Login, Page Cache, Anti-Spam, malware scan and more need PRO.', 'botblocker-security' );
+		$tip->message = __( 'Many add-ons are free. PRO unlocks paid add-ons such as Page Cache and Early Init, plus the PRO options inside free add-ons.', 'botblocker-security' );
 		$tip->link = BotBlockerMultisite::getAdminPageUrl( 'bbcs_addons' );
 		$tip->link_text = __( 'Browse add-ons', 'botblocker-security' );
 		return $tip;

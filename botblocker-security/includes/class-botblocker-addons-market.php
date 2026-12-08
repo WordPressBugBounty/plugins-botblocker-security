@@ -341,7 +341,8 @@ class BotBlockerAddonsMarket {
 			$local_ver           = trim( $addon['version'] ?? '' );
 			$has_newer           = ! empty( $remote_ver ) && ! empty( $local_ver ) && version_compare( $remote_ver, $local_ver, '>' );
 			$update_avail        = ! $broken && $has_newer && $remote_req_met;
-			$update_repair       = ! $broken && empty( $req_local ) && ! empty( $remote['url'] ) && $remote_req_met;
+			$update_repair       = ! $broken && ( empty( $req_local ) || ! empty( $addon['legacy_license'] ) )
+				&& ! empty( $remote['url'] ) && $remote_req_met && BotBlockerAddons::normalizeLicense( $remote, $slug ) !== null;
 			$incompatible_remote = ! $broken && ! empty( $req_remote ) && ! $remote_req_met;
 			$addons[ $slug ]     = array_merge(
 				$addon,
@@ -367,8 +368,8 @@ class BotBlockerAddonsMarket {
 				++$updates_count;
 			}
 		}
-		$has_cloud_api = class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive();
-		$addons_locked = ! $has_cloud_api && ! $addons_local_mode;
+		$has_cloud_api  = class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable();
+		$addons_locked  = ! BotBlockerAddons::licenseAllows( BotBlockerPro::TIER_PREMIUM );
 
 		return new Botblocker_AddonsMarketContext(
 			$addons,
@@ -380,6 +381,10 @@ class BotBlockerAddonsMarket {
 			$updates_count,
 			$addons_local_mode
 		);
+	}
+
+	public static function needsReinstall( array $addon ): bool {
+		return ! empty( $addon['broken'] ) || ! empty( $addon['update_repair'] );
 	}
 
 	/**

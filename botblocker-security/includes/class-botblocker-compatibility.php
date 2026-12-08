@@ -45,9 +45,14 @@ class BotBlockerCompatibility {
 		return date_i18n( $format, $timestamp );
 	}
 
+	// 0 is the "unparsable" sentinel; callers reject it instead of storing a dead rule.
 	public static function parseSiteExpiry( string $value ): int {
-		if ( $value === '' ) {
-			return 0;
+		$value = trim( $value );
+		if ( '' === $value ) {
+			return BOTBLOCKER_EXP_INF;
+		}
+		if ( ctype_digit( $value ) ) {
+			return (int) $value;
 		}
 
 		try {

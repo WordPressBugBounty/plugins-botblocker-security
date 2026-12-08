@@ -236,13 +236,16 @@ class BotBlockerAjaxRules {
 			'priority' => isset( $_POST['priority'] ) ? intval( wp_unslash( $_POST['priority'] ) ) : 0,
 			'type'     => isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : '',
 			'data'     => isset( $_POST['data'] ) ? sanitize_text_field( wp_unslash( $_POST['data'] ) ) : '',
-			'expires'  => isset( $_POST['expires'] ) ? BotBlockerCompatibility::parseSiteExpiry( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) ) : 0,
+			'expires'  => isset( $_POST['expires'] ) ? BotBlockerCompatibility::parseSiteExpiry( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) ) : BOTBLOCKER_EXP_INF,
 			'rule'     => isset( $_POST['rule'] ) ? sanitize_text_field( wp_unslash( $_POST['rule'] ) ) : '',
 			'comment'  => isset( $_POST['comment'] ) ? sanitize_textarea_field( wp_unslash( $_POST['comment'] ) ) : '',
 		);
 		if ( $data['rule'] === 'permanently_ban' ) {
 			$data['rule']    = BBCS_RULE_BLOCK;
 			$data['expires'] = BOTBLOCKER_EXP_INF;
+		}
+		if ( 0 === (int) $data['expires'] ) {
+			wp_send_json_error( __( 'Invalid expiry date provided.', 'botblocker-security' ) );
 		}
 
 		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
@@ -461,7 +464,7 @@ class BotBlockerAjaxRules {
 			'priority' => isset( $_POST['priority'] ) ? absint( wp_unslash( $_POST['priority'] ) ) : 10,
 			'type'     => isset( $_POST['type'] ) ? sanitize_text_field( wp_unslash( $_POST['type'] ) ) : '',
 			'data'     => isset( $_POST['data'] ) ? sanitize_text_field( wp_unslash( $_POST['data'] ) ) : '',
-			'expires'  => isset( $_POST['expires'] ) ? BotBlockerCompatibility::parseSiteExpiry( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) ) : 0,
+			'expires'  => isset( $_POST['expires'] ) ? BotBlockerCompatibility::parseSiteExpiry( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) ) : BOTBLOCKER_EXP_INF,
 			'rule'     => isset( $_POST['rule'] ) ? sanitize_text_field( wp_unslash( $_POST['rule'] ) ) : '',
 			'comment'  => isset( $_POST['comment'] ) ? sanitize_textarea_field( wp_unslash( $_POST['comment'] ) ) : '',
 			'disable'  => 0,
@@ -469,6 +472,9 @@ class BotBlockerAjaxRules {
 		if ( $data['rule'] === 'permanently_ban' ) {
 			$data['rule']    = BBCS_RULE_BLOCK;
 			$data['expires'] = BOTBLOCKER_EXP_INF;
+		}
+		if ( 0 === $data['expires'] ) {
+			wp_send_json_error( __( 'Invalid expiry date provided.', 'botblocker-security' ) );
 		}
 		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG

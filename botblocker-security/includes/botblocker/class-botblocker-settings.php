@@ -286,7 +286,7 @@ class BotBlockerSettings
 		return false;
 	}
 
-	private function assignSettings(array $settings): void
+	public function assignSettings(array $settings): void
 	{
 		$defaults = get_class_vars(__CLASS__);
 		foreach ($settings as $key => $value) {

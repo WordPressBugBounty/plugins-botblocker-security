@@ -254,6 +254,9 @@ class BotBlockerCron
 			BotBlockerEdgeStats::daily();
 		}
 		BotBlockerCloudApiHooks::refreshApiInternal();
+		if ( class_exists( 'BotBlockerAddons' ) ) {
+			BotBlockerAddons::sweepLicensedAddons();
+		}
 		self::updateIpFiles();
 	}
 

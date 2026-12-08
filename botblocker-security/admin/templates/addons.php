@@ -35,6 +35,7 @@ return static function ( Botblocker_Addons_View $view, Botblocker_Layout_View $l
 							</div>
 							<?php endforeach; ?>
 							<button class="bbcs-btn" id="bbcs-toggle-upload"<?php echo $data->addons_local_mode ? ' disabled' : ''; ?>><svg class="bbcs-ico bbcs-ico--sm"><use href="#bbcs-i-upload"></use></svg><?php esc_html_e( 'Upload ZIP', 'botblocker-security' ); ?></button>
+							<?php require BOTBLOCKER_DIR . 'admin/templates/addons/reinstall-all.php'; ?>
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bbcs-inline m-0">
 								<input type="hidden" name="action" value="bbcs_update_all_addons">
 								<?php wp_nonce_field( 'bbcs_update_all_addons', 'bbcs_update_all_addons_nonce' ); ?>

@@ -20,18 +20,7 @@ final class Botblocker_StatusToggles {
 	public $early_init_disabled;
 	/** @var int */
 	public $mu_checked;
-	/** @var int */
-	public $redis_checked;
-	/** @var bool */
-	public $redis_disabled;
-	/** @var bool */
-	public $redis_outage;
-	/** @var int */
-	public $memcached_checked;
-	/** @var bool */
-	public $memcached_disabled;
-	/** @var bool */
-	public $memcached_outage;
+	public $cache_backends = array();
 	/** @var int */
 	public $ptr_cache_checked;
 	/** @var string */

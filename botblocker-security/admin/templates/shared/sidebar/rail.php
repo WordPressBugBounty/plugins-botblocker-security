@@ -3,7 +3,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Shared shell rail - status card, social proof card, system info card.
 return static function ( Botblocker_SidebarViewModel $s ): void {
 	$t = $s->toggles;
 	?>
@@ -32,6 +31,16 @@ return static function ( Botblocker_SidebarViewModel $s ): void {
 				<div class="bbcs-kv"><span class="bbcs-muted"><?php esc_html_e( 'Blocked today', 'botblocker-security' ); ?></span><b class="bbcs-mono"><?php echo esc_html( (string) $s->today_blocked ); ?></b></div>
 				<div class="bbcs-kv"><span class="bbcs-muted"><?php esc_html_e( 'Total blocked', 'botblocker-security' ); ?></span><b class="bbcs-mono"><?php echo esc_html( (string) $s->total_blocked ); ?></b></div>
 			</div>
+		</div>
+
+		<div class="bbcs-card bbcs-rail-card">
+			<div class="bbcs-row bbcs-row--between bbcs-mb-3h">
+				<span class="bbcs-rail-title"><?php echo esc_html( __( 'Cache for visitors checks', 'botblocker-security' ) ); ?></span>
+			</div>
+			<?php
+			$render_cache = require BOTBLOCKER_DIR . 'admin/templates/shared/cache-toggles.php';
+			$render_cache( $t );
+			?>
 		</div>
 
 		<?php if ( ! empty( $s->social_proof ) ) : ?>

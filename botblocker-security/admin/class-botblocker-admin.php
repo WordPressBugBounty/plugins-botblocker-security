@@ -682,7 +682,7 @@ class Botblocker_Admin {
 				'package_slug'       => __( 'The package root folder must be a valid slug.', 'botblocker-security' ),
 				'package_invalid'    => __( 'The package does not match the BotBlocker add-on contract.', 'botblocker-security' ),
 				'manifest_missing'   => __( 'Add-on package must include bbcs-addon.json.', 'botblocker-security' ),
-				'pro_required'       => __( 'Official BotBlocker add-ons require BotBlocker PRO. Custom ZIP add-ons can still be uploaded.', 'botblocker-security' ),
+				'pro_required'       => __( 'This add-on requires an active BotBlocker PRO license of the matching tier.', 'botblocker-security' ),
 				'slug_mismatch'      => __( 'The package slug does not match the requested add-on.', 'botblocker-security' ),
 				'requires_php'       => __( 'This add-on requires a newer PHP version.', 'botblocker-security' ),
 				'file_mods_disabled' => __( 'File modifications are disabled for this WordPress installation.', 'botblocker-security' ),

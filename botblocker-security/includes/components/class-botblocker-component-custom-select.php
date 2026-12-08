@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace BotBlocker\Component;
 
+use BotBlockerAddons;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -99,19 +101,45 @@ final class CustomSelect extends Base {
 	}
 
 	public function render( bool $return = false ): string {
+		$gated_tier = '';
+		$disabled = $this->disabled;
+		$value = $this->value;
+		if ( class_exists( 'BotBlockerAddons' ) ) {
+			$gated_tier = BotBlockerAddons::isGatedField( $this->name );
+		}
+		if ( $gated_tier !== '' ) {
+			$disabled = true;
+			$stored = BotBlockerAddons::storedValue( $this->name );
+			if ( is_scalar( $stored ) ) {
+				$value = (string) $stored;
+			}
+		}
 		$html = '<div class="bbcs-field"' . $this->anchor_attr() . '>';
 
-		if ( $this->label !== '' ) {
+		if ( $this->label !== '' || $gated_tier !== '' ) {
 			$html .= '<div class="bbcs-field-label">';
-			$html .= '<span>' . self::escape( $this->label ) . '</span>';
+			if ( $this->label !== '' ) {
+				$html .= '<span>' . self::escape( $this->label ) . '</span>';
+			}
+			if ( $gated_tier !== '' ) {
+				$html .= ' <span class="bbcs-pill bbcs-pill--pro">' . self::escape( BotBlockerAddons::gatedTierLabel( $gated_tier ) ) . '</span>';
+			}
 			$html .= self::help( $this->tooltip, $this->doc_url );
 			$html .= '</div>';
 		}
 
-		$selected_option = isset( $this->options[ $this->value ] ) ? self::option( $this->options[ $this->value ] ) : null;
-		$selected_label  = $selected_option === null ? $this->value : $selected_option['label'];
+		$selected_label = $value;
+		if ( isset( $this->options[ $value ] ) ) {
+			$selected_label = self::option( $this->options[ $value ] )['label'];
+		}
+		$select_class = 'bbcs-select';
+		$input_disabled = '';
+		if ( $disabled ) {
+			$select_class .= ' is-disabled';
+			$input_disabled = ' disabled';
+		}
 
-		$html .= '<div class="bbcs-select' . ( $this->disabled ? ' is-disabled' : '' ) . '">';
+		$html .= '<div class="' . $select_class . '">';
 		$html .= '<div class="bbcs-select-trigger">';
 
 		$html .= '<span class="bbcs-select-value">' . self::escape( $selected_label ) . '</span>';
@@ -121,7 +149,7 @@ final class CustomSelect extends Base {
 		$html .= '<div class="bbcs-select-menu">';
 		foreach ( $this->options as $val => $entry ) {
 			$opt            = self::option( $entry );
-			$selected_class = (string) $val === $this->value ? ' is-sel' : '';
+			$selected_class = (string) $val === $value ? ' is-sel' : '';
 			$disabled_class = $opt['disabled'] ? ' is-disabled' : '';
 			$html .= '<div class="bbcs-select-opt' . $selected_class . $disabled_class . '" data-value="' . self::escape( $val, 'attr' ) . '"'
 				. ( $opt['disabled'] ? ' data-disabled="1"' : '' )
@@ -132,8 +160,8 @@ final class CustomSelect extends Base {
 		$html .= '</div>';
 		$html .= '</div>';
 
-		$html .= '<input type="hidden" name="' . self::escape( $this->name, 'attr' ) . '" value="' . self::escape( $this->value, 'attr' ) . '"'
-			. ( $this->disabled ? ' disabled' : '' )
+		$html .= '<input type="hidden" name="' . self::escape( $this->name, 'attr' ) . '" value="' . self::escape( $value, 'attr' ) . '"'
+			. $input_disabled
 			. '>';
 
 		if ( $this->description !== '' ) {

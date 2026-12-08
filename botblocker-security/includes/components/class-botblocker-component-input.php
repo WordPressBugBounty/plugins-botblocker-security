@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace BotBlocker\Component;
 
+use BotBlockerAddons;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -127,7 +128,21 @@ final class Input extends Base {
 	}
 
 	public function render( bool $return = false ): string {
+		$gated_tier = '';
+		if ( class_exists( 'BotBlockerAddons' ) ) {
+			$gated_tier = BotBlockerAddons::isGatedField( $this->name );
+		}
+		if ( $gated_tier !== '' ) {
+			$this->disabled = true;
+			$stored         = BotBlockerAddons::storedValue( $this->name );
+			if ( is_scalar( $stored ) ) {
+				$this->value = (string) $stored;
+			}
+		}
 		$attrs = $this->toHtmlAttrs();
+		if ( $gated_tier !== '' ) {
+			$attrs['title'] = BotBlockerAddons::gatedTierLabel( $gated_tier );
+		}
 		$attrs['class'] = self::classes( array( 'bbcs_text_input_input', $this->input_class ) );
 
 		$html  = '<div class="' . self::classes( $this->cssClasses( 'bbcs_text_input mb-2' ) ) . '">';

@@ -19,24 +19,93 @@ return static function (
 		: ( ( $is_active && ! empty( $data->urls->addons ) ) ? esc_url( $data->urls->addons . '#' . $slug ) : '' );
 
 	$show_toggle     = $local && ! $local->broken && ! $local->incompatible && ! $local->incompatible_remote && ( ! $bbcs_item || ! $bbcs_item->is_incompatible );
-	$show_install    = $bbcs_item && ! $is_installed && ! $bbcs_item->is_incompatible;
-	$is_broken       = $local && $local->broken;
+	$feed_broken     = $bbcs_item && $bbcs_item->is_broken;
+	$is_broken       = $feed_broken || ( $local && $local->broken );
+	$show_install    = $bbcs_item && ! $is_installed && ! $is_broken && ! $bbcs_item->is_incompatible;
 	$is_incompatible = ( $bbcs_item && $bbcs_item->is_incompatible ) || ( $local && ( $local->incompatible || $local->incompatible_remote ) );
-	$has_update      = $local && $local->update_avail;
+	$has_update      = $local && ( $local->update_avail || $local->update_url !== '' );
 	$settings_link   = $bbcs_settings_link;
 	$local_mode      = $data->addons_local_mode;
+	// "Requires PRO" stays on the button only for whole_pro add-ons the license cannot open.
+	$feed_license_mode = null;
+	$feed_license_tier = null;
+	if ( $bbcs_item && $bbcs_item->license_mode !== '' ) {
+		$feed_license_mode = $bbcs_item->license_mode;
+		$feed_license_tier = $bbcs_item->license_tier;
+	}
+	$requires_pro  = true;
+	$pricing_mode  = 'free';
+	$pricing_label = 'PRO';
+	if ( class_exists( 'BotBlockerAddons' ) ) {
+		$requires_pro = ! BotBlockerAddons::canInstall( $slug, $feed_license_mode, $feed_license_tier );
+		$pricing_mode = BotBlockerAddons::pricingMode( $slug, $feed_license_mode );
+		$tier_label   = BotBlockerAddons::gatedTierLabel( (string) BotBlockerAddons::licenseBlockFor( $slug, $feed_license_mode, $feed_license_tier )['tier'] );
+		if ( $tier_label !== '' ) {
+			$pricing_label = $tier_label;
+		}
+	}
+	$activation_locked = false;
+	$locked_label      = '';
+	if ( $show_toggle && ! $is_active && class_exists( 'BotBlockerAddons' ) && ! BotBlockerAddons::canActivate( $slug ) ) {
+		$activation_locked = true;
+		$locked_block      = BotBlockerAddons::licenseBlockFor( $slug, $feed_license_mode, $feed_license_tier );
+		/* translators: %s: license plan name */
+		$locked_label      = sprintf( __( 'Requires %s', 'botblocker-security' ), BotBlockerAddons::gatedTierLabel( (string) $locked_block['tier'] ) );
+	}
 	$item_name       = $bbcs_item ? ( $bbcs_item->name ?: $slug ) : ( $local ? ( $local->name ?: $slug ) : $slug );
 	$item_icon       = $bbcs_item && $bbcs_item->icon ? $bbcs_item->icon : ( $local ? $local->icon : '' );
 	$item_desc       = $bbcs_item ? $bbcs_item->description : ( $local ? $local->description : '' );
+	$item_tagline    = '';
+	$item_highlights = array();
+	if ( $bbcs_item && $bbcs_item->tagline !== '' ) {
+		$item_tagline    = $bbcs_item->tagline;
+		$item_highlights = $bbcs_item->highlights;
+	} elseif ( $local && $local->tagline !== '' ) {
+		$item_tagline    = $local->tagline;
+		$item_highlights = $local->highlights;
+	}
+	if ( $item_tagline !== '' ) {
+		$item_tagline        = (string) apply_filters( 'bbcs_addon_tagline', $item_tagline, $slug );
+		$filtered_highlights = apply_filters( 'bbcs_addon_highlights', $item_highlights, $slug );
+		if ( is_array( $filtered_highlights ) ) {
+			$item_highlights = $filtered_highlights;
+		}
+	}
 	$remote_ver      = $bbcs_item ? $bbcs_item->remote_ver : '';
 	$state_class     = $is_installed ? ' bbcs-addon--installed' : ' bbcs-addon--available';
-	if ( $is_active ) {
+	if ( $is_installed && $is_active ) {
 		$state_class .= ' bbcs-addon--active';
+	} elseif ( $is_installed ) {
+		$state_class .= ' bbcs-addon--inactive';
 	}
-	if ( $is_broken || $is_incompatible ) {
-		$state_class .= ' bbcs-addon--attention';
+	if ( $is_broken ) {
+		$state_class .= ' bbcs-addon--broken bbcs-addon--attention';
+	} elseif ( $is_incompatible ) {
+		$state_class .= ' bbcs-addon--incompatible bbcs-addon--attention';
 	} elseif ( $has_update ) {
 		$state_class .= ' bbcs-addon--update';
+	}
+	if ( ! $feed_broken ) {
+		$state_class .= ' bbcs-addon--price-' . $pricing_mode;
+	}
+	if ( $activation_locked ) {
+		$state_class .= ' bbcs-addon--locked';
+	}
+	if ( $is_broken ) {
+		$status_text  = __( 'Broken', 'botblocker-security' );
+		$status_class = 'bbcs-tag--red';
+	} elseif ( $is_incompatible ) {
+		$status_text  = __( 'Incompatible', 'botblocker-security' );
+		$status_class = 'bbcs-tag--red';
+	} elseif ( $is_installed && $is_active ) {
+		$status_text  = __( 'Active', 'botblocker-security' );
+		$status_class = 'bbcs-tag--green';
+	} elseif ( $is_installed ) {
+		$status_text  = __( 'Installed', 'botblocker-security' );
+		$status_class = 'bbcs-tag--blue';
+	} else {
+		$status_text  = __( 'Available', 'botblocker-security' );
+		$status_class = 'bbcs-tag--outline';
 	}
 ?>
 	<div class="bbcs-card bbcs-addon<?php echo esc_attr( $state_class ); ?>" data-addon-slug="<?php echo esc_attr($slug); ?>">
@@ -62,34 +131,48 @@ return static function (
 						<?php endif; ?>
 					</span>
 				</div>
+				<?php if ( ! $feed_broken && $pricing_mode === 'freemium' ) : ?>
+					<span class="bbcs-price bbcs-price--split" role="img" aria-label="<?php esc_attr_e( 'Pricing: Free with PRO options', 'botblocker-security' ); ?>"><span class="bbcs-price-seg bbcs-price-seg--free" aria-hidden="true"><?php esc_html_e( 'Free', 'botblocker-security' ); ?></span><span class="bbcs-price-seg bbcs-price-seg--pro" aria-hidden="true"><?php esc_html_e( 'PRO', 'botblocker-security' ); ?></span></span>
+				<?php elseif ( ! $feed_broken && $pricing_mode === 'whole_pro' ) : ?>
+					<span class="bbcs-price bbcs-price--pro" role="img" aria-label="<?php echo esc_attr( sprintf( /* translators: %1$s: license plan name */ __( 'Pricing: %1$s, requires the %1$s plan', 'botblocker-security' ), $pricing_label ) ); ?>"><span aria-hidden="true"><?php echo esc_html( $pricing_label ); ?></span></span>
+				<?php elseif ( ! $feed_broken ) : ?>
+					<span class="bbcs-price bbcs-price--free" role="img" aria-label="<?php esc_attr_e( 'Pricing: Free', 'botblocker-security' ); ?>"><svg class="bbcs-ico bbcs-ico--xs" aria-hidden="true"><use href="#bbcs-i-check"></use></svg><span aria-hidden="true"><?php esc_html_e( 'Free', 'botblocker-security' ); ?></span></span>
+				<?php endif; ?>
 			</div>
 			<div class="bbcs-addon-head-actions">
-				<?php if ($is_active) : ?>
-					<span class="bbcs-tag bbcs-tag--green"><?php esc_html_e('Active', 'botblocker-security'); ?></span>
-				<?php elseif ($is_installed) : ?>
-					<span class="bbcs-tag bbcs-tag--blue"><?php esc_html_e('Disabled', 'botblocker-security'); ?></span>
-				<?php elseif ($bbcs_item && $bbcs_item->show_installed) : ?>
+				<span class="bbcs-tag bbcs-addon-status <?php echo esc_attr( $status_class ); ?>"><?php echo esc_html( $status_text ); ?></span>
+				<?php if ($bbcs_item && $bbcs_item->show_installed) : ?>
 					<span class="bbcs-pill bbcs-pill--violet bbcs-pill--pro"><?php esc_html_e('PRO', 'botblocker-security'); ?></span>
 				<?php endif; ?>
-				<?php if ($bbcs_item && $bbcs_item->is_incompatible) : ?>
-					<span class="bbcs-tag bbcs-tag--red"><?php esc_html_e('Incompatible', 'botblocker-security'); ?></span>
-				<?php endif; ?>
 				<?php if ($has_update) : ?>
-					<span class="bbcs-tag bbcs-tag--green"><?php esc_html_e('Update', 'botblocker-security'); ?></span>
-				<?php endif; ?>
-				<?php if ($local && ($local->incompatible || $local->incompatible_remote)) : ?>
-					<span class="bbcs-tag bbcs-tag--red"><?php esc_html_e('Incompatible', 'botblocker-security'); ?></span>
+					<span class="bbcs-tag bbcs-tag--green bbcs-tag--update"><?php esc_html_e('Update', 'botblocker-security'); ?></span>
 				<?php endif; ?>
 			</div>
 		</div>
 		<div class="bbcs-addon-body">
-			<div class="bbcs-addon-desc"><?php echo esc_html( apply_filters( 'bbcs_addon_description', $item_desc, $slug ) ); ?></div>
+			<?php if ( $item_tagline !== '' ) : ?>
+				<div class="bbcs-addon-tagline"><?php echo esc_html( $item_tagline ); ?></div>
+				<?php if ( ! empty( $item_highlights ) ) : ?>
+					<ul class="bbcs-addon-highlights">
+						<?php foreach ( $item_highlights as $bbcs_highlight ) : ?>
+							<li><?php echo esc_html( $bbcs_highlight ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+			<?php else : ?>
+				<div class="bbcs-addon-desc"><?php echo esc_html( apply_filters( 'bbcs_addon_description', $item_desc, $slug ) ); ?></div>
+			<?php endif; ?>
 		</div>
 		<div class="bbcs-addon-divider"></div>
 		<div class="bbcs-addon-footer">
 			<div class="bbcs-addon-footer-left"<?php echo (! $is_installed) ? ' style="flex:1;"' : ''; ?>>
 				<?php if ($local && $is_installed) : ?>
-					<?php if ($show_toggle) : ?>
+					<?php if ( $activation_locked ) : ?>
+						<div class="bbcs-toggle-wrap bbcs-toggle-wrap--locked">
+							<button class="bbcs-toggle bbcs-toggle--locked" role="switch" type="button" aria-checked="false" aria-disabled="true" disabled aria-label="<?php echo esc_attr( sprintf( /* translators: %s: required license plan, e.g. "Requires PRO" */ __( 'Activate (%s)', 'botblocker-security' ), $locked_label ) ); ?>"><span class="bbcs-toggle-knob"><svg class="bbcs-ico" aria-hidden="true"><use href="#bbcs-i-lock"></use></svg></span></button>
+							<a class="bbcs-lock-link" href="<?php echo esc_url( $data->urls->cloud_api ); ?>" title="<?php esc_attr_e( 'Get BotBlocker PRO', 'botblocker-security' ); ?>"><?php echo esc_html( $locked_label ); ?></a>
+						</div>
+					<?php elseif ( $show_toggle ) : ?>
 						<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="bbcs-inline m-0">
 							<input type="hidden" name="action" value="bbcs_toggle_addon">
 							<input type="hidden" name="slug" value="<?php echo esc_attr($slug); ?>">
@@ -101,7 +184,7 @@ return static function (
 						</form>
 					<?php endif; ?>
 				<?php elseif ($show_install && $bbcs_item) : ?>
-					<?php if (! $data->addons_locked) : ?>
+					<?php if (! $requires_pro) : ?>
 						<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="bbcs-addon-install-form">
 							<input type="hidden" name="action" value="bbcs_install_addon">
 							<input type="hidden" name="slug" value="<?php echo esc_attr($slug); ?>">
@@ -110,13 +193,22 @@ return static function (
 							<button class="bbcs-btn bbcs-btn--icon bbcs-btn--full" type="submit"><?php esc_html_e('Install', 'botblocker-security'); ?></button>
 						</form>
 					<?php else : ?>
-						<a href="<?php echo esc_url($data->urls->cloud_api); ?>" class="bbcs-btn bbcs-btn--icon bbcs-btn--full" title="<?php esc_attr_e('Get BotBlocker PRO', 'botblocker-security'); ?>"><?php esc_html_e('Requires PRO', 'botblocker-security'); ?></a>
+						<a href="<?php echo esc_url($data->urls->cloud_api); ?>" class="bbcs-btn bbcs-btn--icon bbcs-btn--full" title="<?php esc_attr_e('Get BotBlocker PRO', 'botblocker-security'); ?>"><?php echo esc_html( sprintf( /* translators: %s: license plan name */ __( 'Requires %s', 'botblocker-security' ), $pricing_label ) ); ?></a>
 					<?php endif; ?>
 				<?php endif; ?>
 			</div>
 			<div class="bbcs-addon-footer-right">
 				<?php if ($local && $is_installed) : ?>
-					<?php if ($is_broken) : ?>
+					<?php if ($is_broken && $bbcs_item && $bbcs_item->url !== '' && ! $local_mode) : ?>
+						<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="bbcs-inline m-0">
+							<input type="hidden" name="action" value="bbcs_update_addon">
+							<input type="hidden" name="slug" value="<?php echo esc_attr($slug); ?>">
+							<input type="hidden" name="url" value="<?php echo esc_attr($bbcs_item->url); ?>">
+							<input type="hidden" name="requires_core" value="<?php echo esc_attr($bbcs_item->requires_core); ?>">
+							<?php wp_nonce_field('bbcs_update_addon', 'bbcs_update_addon_nonce'); ?>
+							<button type="submit" class="bbcs-btn bbcs-btn--icon bbcs-addon-reinstall"><?php esc_html_e('Reinstall', 'botblocker-security'); ?></button>
+						</form>
+					<?php elseif ($is_broken) : ?>
 						<button class="bbcs-btn bbcs-btn--icon" disabled><?php esc_html_e('Broken', 'botblocker-security'); ?></button>
 					<?php elseif ($is_incompatible) : ?>
 						<button class="bbcs-btn bbcs-btn--icon" disabled><?php esc_html_e('Incompatible', 'botblocker-security'); ?></button>

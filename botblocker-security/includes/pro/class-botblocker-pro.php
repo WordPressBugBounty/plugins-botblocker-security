@@ -16,20 +16,29 @@ class BotBlockerPro {
 
 	public const EXPIRED_DAYS = -1;
 
+	// 8 hex chars = 4 bytes; the previous 2-hex checksum was brute-forceable offline.
+	public const KEY_CHECKSUM_LEN = 8;
+
 	public const PRO_FEATURE_TIERS = array(
-		'check'                    => self::TIER_PRO,
-		'unresponsive'             => self::TIER_PRO,
-		'cloud_fallback_block'     => self::TIER_PRO,
+		'check'                    => self::TIER_PREMIUM,
+		'unresponsive'             => self::TIER_PREMIUM,
+		'cloud_fallback_block'     => self::TIER_PREMIUM,
 		'force_cloud_validation'   => self::TIER_ULTIMATE,
-		'hosting_block'            => self::TIER_PRO,
-		'block_vpn_users'          => self::TIER_PRO,
-		'block_tor_users'          => self::TIER_PRO,
-		'block_override'           => self::TIER_PRO,
-		'block_web_engine_options' => self::TIER_PRO,
-		'block_device_options'     => self::TIER_PRO,
+		'hosting_block'            => self::TIER_PREMIUM,
+		'block_vpn_users'          => self::TIER_PREMIUM,
+		'block_tor_users'          => self::TIER_PREMIUM,
+		'block_override'           => self::TIER_PREMIUM,
+		'block_web_engine_options' => self::TIER_PREMIUM,
+		'block_device_options'     => self::TIER_PREMIUM,
 	);
 
 	public const CLOUD_ACCOUNT_KEYS = array( 'cloud_api_type', 'cloud_api_key', 'cloud_api_secret', 'cloud_api_email', 'cloud_api_tier' );
+
+	public const EXPIRES_AT_OPTION   = 'bbcs_license_expires_at';
+	public const EXPIRY_HOOK         = 'bbcs_license_expired';
+	public const LICENSE_LAPSE_OPTION = 'bbcs_license_lapse_done';
+
+	private static $usable_cache = null;
 
 	public static function getSettings(): array {
 		global $wpdb;
@@ -152,15 +161,55 @@ class BotBlockerPro {
 		return self::isKeyHash( $key ) || self::isLegacyKeyHash( $key );
 	}
 
+	public static function tierRank( string $tier ): int {
+		if ( $tier === self::TIER_PREMIUM ) {
+			return 1;
+		}
+		if ( $tier === self::TIER_PRO ) {
+			return 2;
+		}
+		// Unknown tier ranks as ultimate: requirements fail closed.
+		return 3;
+	}
+
+	public static function licenseUsable(): bool {
+		if ( self::$usable_cache !== null ) {
+			return self::$usable_cache;
+		}
+		self::$usable_cache = self::isActive() && ! self::isExpired();
+		return self::$usable_cache;
+	}
+
+	// Same rules as licenseUsable(), but reads the CURRENT blog's settings table only - never the singleton or data file (F-17).
+	public static function licenseUsableFromDb(): bool {
+		return self::isActiveFromDb() && ! self::isExpired();
+	}
+
+	public static function resetUsableCache(): void {
+		self::$usable_cache = null;
+	}
+
+	public static function licenseAllows( string $tier ): bool {
+		if ( ! self::licenseUsable() ) {
+			return false;
+		}
+		$license_tier = self::getTier();
+		if ( ! self::isValidTier( $license_tier ) ) {
+			// Licenses stored without a tier keep the legacy premium-level access.
+			$license_tier = self::TIER_PREMIUM;
+		}
+		return self::tierRank( $license_tier ) >= self::tierRank( $tier );
+	}
+
 	public static function isUltimate(): bool {
 		return self::isActive() && self::getTier() === self::TIER_ULTIMATE;
 	}
 
 	public static function allowsFeature( string $key ): bool {
-		$has_pro_license      = self::isActive() && ! self::isExpired();
-		$has_ultimate_license = $has_pro_license && self::getTier() === self::TIER_ULTIMATE;
-
-		return self::featureAllowed( $key, $has_pro_license, $has_ultimate_license );
+		if ( ! isset( self::PRO_FEATURE_TIERS[ $key ] ) ) {
+			return true;
+		}
+		return self::licenseAllows( self::PRO_FEATURE_TIERS[ $key ] );
 	}
 
 	public static function withoutProFeatures( array $settings = array() ): array {
@@ -177,18 +226,12 @@ class BotBlockerPro {
 		);
 	}
 
-	private static function featureAllowed( string $key, bool $has_pro_license, bool $has_ultimate_license ): bool {
-		$is_pro_feature = isset( self::PRO_FEATURE_TIERS[ $key ] );
-		if ( ! $is_pro_feature ) {
+	private static function featureAllowed( string $key, bool $has_pro_license, int $license_rank ): bool {
+		if ( ! isset( self::PRO_FEATURE_TIERS[ $key ] ) ) {
 			return true;
 		}
 
-		$required_tier = self::PRO_FEATURE_TIERS[ $key ];
-		if ( $required_tier === self::TIER_ULTIMATE ) {
-			return $has_ultimate_license;
-		}
-
-		return $has_pro_license;
+		return $has_pro_license && self::tierRank( self::PRO_FEATURE_TIERS[ $key ] ) <= $license_rank;
 	}
 
 	public static function normalizeSettingRows( array $rows ): array {
@@ -211,10 +254,13 @@ class BotBlockerPro {
 
 		$has_valid_key        = self::isKeyHash( $key ) || self::isLegacyKeyHash( $key );
 		$has_pro_license      = $type === self::TYPE_EXTENDED && $has_valid_key;
-		$has_ultimate_license = $has_pro_license && $tier === self::TIER_ULTIMATE;
+		$license_rank         = self::tierRank( self::TIER_PREMIUM );
+		if ( self::isValidTier( $tier ) ) {
+			$license_rank = self::tierRank( $tier );
+		}
 
 		foreach ( $rows as $index => $row ) {
-			if ( isset( $row['key'] ) && ! self::featureAllowed( (string) $row['key'], $has_pro_license, $has_ultimate_license ) ) {
+			if ( isset( $row['key'] ) && ! self::featureAllowed( (string) $row['key'], $has_pro_license, $license_rank ) ) {
 				$rows[ $index ]['value'] = '0';
 			}
 		}
@@ -226,17 +272,62 @@ class BotBlockerPro {
 	}
 
 	public static function setRemainingDays( $days ): bool {
-		return set_transient( 'bbcs_remaining_days', $days, BOTBLOCKER_CACHE_REMAINING_DAYS_TIME );
+		$saved = set_transient( 'bbcs_remaining_days', $days, BOTBLOCKER_CACHE_REMAINING_DAYS_TIME );
+		if ( (int) $days >= 0 ) {
+			self::writeExpiresAt( (int) $days );
+			// A paid day counter means the license recovered: the lapse sweep may run again for the new state.
+			BotBlockerMultisite::deleteOption( self::LICENSE_LAPSE_OPTION );
+		}
+		self::resetUsableCache();
+		return $saved;
+	}
+
+	public static function getLicenseExpiresAt(): ?int {
+		$stored = BotBlockerMultisite::getOption( self::EXPIRES_AT_OPTION );
+		if ( ! is_numeric( $stored ) || (int) $stored <= 0 ) {
+			return null;
+		}
+		return (int) $stored;
+	}
+
+	private static function writeExpiresAt( int $days ): void {
+		$expires_at = time() + max( $days, 1 ) * DAY_IN_SECONDS;
+		BotBlockerMultisite::updateOption( self::EXPIRES_AT_OPTION, $expires_at );
+		self::$usable_cache = null;
+		wp_unschedule_hook( self::EXPIRY_HOOK );
+		wp_schedule_single_event( $expires_at, self::EXPIRY_HOOK );
+	}
+
+	private static function backfillExpiresAt( $days ): void {
+		if ( $days === false || (int) $days < 0 ) {
+			return;
+		}
+		self::writeExpiresAt( (int) $days );
 	}
 
 	public static function isExpired(): bool {
 		$days = self::getRemainingDays();
-		return $days !== false && (int) $days < 0;
+		if ( $days !== false && (int) $days < 0 ) {
+			return true;
+		}
+		$expires_at = self::getLicenseExpiresAt();
+		if ( $expires_at === null ) {
+			self::backfillExpiresAt( $days );
+			return false;
+		}
+		return $expires_at <= time();
 	}
 
 	public static function setExpired(): bool {
+		self::clearLicenseExpiry();
 		delete_transient( 'bbcs_remaining_days' );
 		return set_transient( 'bbcs_remaining_days', self::EXPIRED_DAYS );
+	}
+
+	public static function clearLicenseExpiry(): void {
+		BotBlockerMultisite::deleteOption( self::EXPIRES_AT_OPTION );
+		wp_unschedule_hook( self::EXPIRY_HOOK );
+		self::$usable_cache = null;
 	}
 
 	public static function remainingDaysText( $days ): string {
@@ -271,6 +362,7 @@ class BotBlockerPro {
 	public static function clearCache(): void {
 		delete_transient( 'bbcs_remaining_hits' );
 		delete_transient( 'bbcs_remaining_days' );
+		self::resetUsableCache();
 	}
 
 	public static function checkExpiry(): void {
@@ -349,7 +441,7 @@ class BotBlockerPro {
 		$series   = $seriesMap[ $series ] ?? '0X';
 		$serial   = strtoupper( substr( md5( $email ), 0, 6 ) );
 		$key      = self::generateUuid();
-		$checksum = substr( md5( $series . $key . $serial ), 0, 2 );
+		$checksum = substr( md5( $series . $key . $serial ), 0, self::KEY_CHECKSUM_LEN );
 
 		return "{$series}-{$key}-{$serial}-{$checksum}";
 	}

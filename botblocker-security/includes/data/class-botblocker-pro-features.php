@@ -75,32 +75,7 @@ class BotBlockerProFeatures {
 				'pro'     => true,
 			),
 			array(
-				'feature' => __( 'Hide login URL & admin path', 'botblocker-security' ),
-				'free'    => false,
-				'pro'     => true,
-			),
-			array(
-				'feature' => __( 'Security headers management', 'botblocker-security' ),
-				'free'    => false,
-				'pro'     => true,
-			),
-			array(
-				'feature' => __( 'Early initialization (pre-WordPress block)', 'botblocker-security' ),
-				'free'    => false,
-				'pro'     => true,
-			),
-			array(
-				'feature' => __( 'WordPress speed optimizations', 'botblocker-security' ),
-				'free'    => false,
-				'pro'     => true,
-			),
-			array(
 				'feature' => __( 'Daily signature updates & threat feeds', 'botblocker-security' ),
-				'free'    => false,
-				'pro'     => true,
-			),
-			array(
-				'feature' => __( 'Premium add-ons access', 'botblocker-security' ),
 				'free'    => false,
 				'pro'     => true,
 			),
@@ -115,5 +90,77 @@ class BotBlockerProFeatures {
 				'pro'     => true,
 			),
 		);
+	}
+
+	// One row per add-on: fully PRO, then free with PRO options (label => tier), then free.
+	public static function getAddonComparison( array $market ): array {
+		$groups = array(
+			BotBlockerAddons::LICENSE_MODE_WHOLE_PRO => array(),
+			BotBlockerAddons::LICENSE_MODE_FREEMIUM  => array(),
+			BotBlockerAddons::LICENSE_MODE_FREE      => array(),
+		);
+		foreach ( $market as $item ) {
+			if ( ! is_array( $item ) || empty( $item['name'] ) ) {
+				continue;
+			}
+			$license = BotBlockerAddons::normalizeLicenseBlock( $item['license'] ?? array( 'mode' => BotBlockerAddons::LICENSE_MODE_FREE ) );
+			if ( null === $license ) {
+				continue;
+			}
+			$groups[ $license['mode'] ][] = array(
+				'name'    => (string) $item['name'],
+				'license' => $license,
+			);
+		}
+
+		$rows = array();
+		foreach ( $groups as $mode => $items ) {
+			usort(
+				$items,
+				static function ( $a, $b ) {
+					return strnatcasecmp( $a['name'], $b['name'] );
+				}
+			);
+			foreach ( $items as $item ) {
+				$license = $item['license'];
+				$tier    = '';
+				if ( BotBlockerAddons::LICENSE_MODE_WHOLE_PRO === $mode ) {
+					$tier = $license['tier'];
+				}
+				$pro_options = array();
+				if ( BotBlockerAddons::LICENSE_MODE_FREEMIUM === $mode ) {
+					$pro_options = self::proOptionTiers( $license );
+				}
+				$rows[] = array(
+					'feature'     => $item['name'],
+					'free'        => BotBlockerAddons::LICENSE_MODE_WHOLE_PRO !== $mode,
+					'pro'         => true,
+					'tier'        => $tier,
+					'pro_options' => $pro_options,
+				);
+			}
+		}
+
+		return $rows;
+	}
+
+	// Several keys can share one label; the label needs the highest tier among them.
+	private static function proOptionTiers( array $license ): array {
+		$rank   = array(
+			BotBlockerPro::TIER_PREMIUM  => 1,
+			BotBlockerPro::TIER_PRO      => 2,
+			BotBlockerPro::TIER_ULTIMATE => 3,
+		);
+		$labels = array();
+		foreach ( $license['pro_labels'] as $key => $label ) {
+			$tier = $license['tier'];
+			if ( isset( $license['pro_tiers'][ $key ] ) ) {
+				$tier = $license['pro_tiers'][ $key ];
+			}
+			if ( ! isset( $labels[ $label ] ) || ( $rank[ $tier ] ?? 0 ) > ( $rank[ $labels[ $label ] ] ?? 0 ) ) {
+				$labels[ $label ] = $tier;
+			}
+		}
+		return $labels;
 	}
 }

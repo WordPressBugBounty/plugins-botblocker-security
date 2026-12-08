@@ -28,24 +28,6 @@ trait BotBlockerRulesTrait {
 		return preg_replace( '/[^0-9]/', '', (string) $this->asnum );
 	}
 
-	private function has_matching_asn_token( array $tokens ): bool {
-		$asnum = $this->get_normalized_asnum();
-		if ( $asnum === '' ) {
-			return false;
-		}
-
-		foreach ( $tokens as $token ) {
-			if (
-				is_string( $token ) &&
-				strncmp( $token, 'asn:', 4 ) === 0 &&
-				preg_replace( '/[^0-9]/', '', substr( $token, 4 ) ) === $asnum
-			) {
-				return true;
-			}
-		}
-		return false;
-	}
-
 	private function has_pending_restrictive_response(): bool {
 		return $this->visitorType === self::VISITOR_FAKEBOT
 			|| $this->should_show_denied_page === true
@@ -74,28 +56,6 @@ trait BotBlockerRulesTrait {
 	private function should_allow_whatsapp_preview_by_useragent(): bool {
 		return ! empty( $this->settings->whitelist_whatsapp_preview )
 			&& preg_match( '/(?<![A-Za-z0-9_])WhatsApp\/\d+\.\d+\.\d+\.\d+(?![\d.])/', (string) $this->useragent ) === 1;
-	}
-
-	private function is_allowed_asn_for_white_bot( array $tokens ): bool {
-		return $this->has_matching_asn_token( $tokens ) && $this->get_asn_rule() === BBCS_RULE_ALLOW;
-	}
-
-	private function has_matching_ip_token( array $tokens ): bool {
-		$visitor_ip = (string) $this->ip;
-		foreach ( $tokens as $token ) {
-			if ( ! is_string( $token ) || strncmp( $token, 'ip:', 3 ) !== 0 ) {
-				continue;
-			}
-			$value = substr( $token, 3 );
-			if ( strpos( $value, '/' ) !== false ) {
-				if ( BotBlockerIp::matches( $value, $visitor_ip ) ) {
-					return true;
-				}
-			} elseif ( $value === $visitor_ip ) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/**

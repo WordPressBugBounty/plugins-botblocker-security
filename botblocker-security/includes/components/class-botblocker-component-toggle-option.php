@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace BotBlocker\Component;
 
+use BotBlockerAddons;
 use BotBlockerPro;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -102,7 +103,7 @@ final class ToggleOption extends Base {
 		if ( $tier === BotBlockerPro::TIER_ULTIMATE ) {
 			$this->withBadge( 'Ultimate', BotBlockerPro::TIER_ULTIMATE );
 		}
-		if ( $tier === BotBlockerPro::TIER_PRO ) {
+		if ( $tier === BotBlockerPro::TIER_PRO || $tier === BotBlockerPro::TIER_PREMIUM ) {
 			$this->withBadge( 'PRO', BotBlockerPro::TIER_PRO );
 		}
 
@@ -139,7 +140,25 @@ final class ToggleOption extends Base {
 	}
 
 	public function render( bool $return = false ): string {
-		$is_checked = $this->checked && ! $this->disabled;
+		$gated_tier = '';
+		if ( class_exists( 'BotBlockerAddons' ) ) {
+			$gated_tier = BotBlockerAddons::isGatedField( $this->field_name );
+		}
+		if ( $gated_tier !== '' ) {
+			$this->disabled = true;
+			$stored         = BotBlockerAddons::storedValue( $this->field_name );
+			if ( $stored !== null ) {
+				$this->checked = ! empty( $stored );
+			}
+		}
+		if ( $gated_tier !== '' ) {
+			$badge_text = 'PRO';
+			if ( $gated_tier === BotBlockerPro::TIER_ULTIMATE ) {
+				$badge_text = 'ULTIMATE';
+			}
+			$this->withBadge( $badge_text, $gated_tier );
+		}
+		$is_checked = $this->checked && ( ! $this->disabled || $gated_tier !== '' );
 		$option_class = 'bbcs-option bbcs-hoverbg';
 		$has_pro_badge = false;
 		foreach ( $this->badges as $b ) {
@@ -151,6 +170,9 @@ final class ToggleOption extends Base {
 		if ( $has_pro_badge ) {
 			$option_class .= ' bbcs-option--pro';
 		}
+		if ( $gated_tier !== '' ) {
+			$option_class .= ' bbcs-option--locked';
+		}
 
 		$toggle_class = 'bbcs-toggle';
 		if ( $is_checked ) {
@@ -160,6 +182,11 @@ final class ToggleOption extends Base {
 			$toggle_class .= ' ' . $this->color_cls;
 		} elseif ( $has_pro_badge ) {
 			$toggle_class .= ' ' . self::COLOR_VIOLET;
+		}
+		$knob_html = '<span class="bbcs-toggle-knob"></span>';
+		if ( $gated_tier !== '' ) {
+			$toggle_class .= ' bbcs-toggle--locked';
+			$knob_html     = '<span class="bbcs-toggle-knob"><svg class="bbcs-ico" aria-hidden="true"><use href="#bbcs-i-lock"></use></svg></span>';
 		}
 
 		$html = '<div class="' . $option_class . '"' . $this->anchor_attr() . '>';
@@ -188,9 +215,7 @@ final class ToggleOption extends Base {
 
 		$btn_attrs .= ' type="button"';
 
-		$html .= '<button' . $btn_attrs . '>'
-			. '<span class="bbcs-toggle-knob"></span>'
-			. '</button>';
+		$html .= '<button' . $btn_attrs . '>' . $knob_html . '</button>';
 
 		// Hidden input only for form-based toggles; AJAX toggles persist via the API response.
 		if ( $this->ajax_action === '' ) {

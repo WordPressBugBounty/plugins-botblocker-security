@@ -568,23 +568,6 @@ if ( ! function_exists( 'bbcs_wp_ability_setting_switch_keys' ) ) {
 		return in_array( $key, BotBlockerSettingsPresets::getAllowedFields(), true );
 	}
 
-	function bbcs_wp_ability_cache_backend_probe( string $key ) {
-		if ( ! class_exists( 'BotBlockerCache' ) ) {
-			return new WP_Error( 'ability_unavailable', __( 'The cache backend check is not available.', 'botblocker-security' ) );
-		}
-		if ( 'redis_enable' === $key ) {
-			$probe = BotBlockerCache::testRedisConnection();
-		} elseif ( 'memcached_enable' === $key ) {
-			$probe = BotBlockerCache::testMemcachedConnection();
-		} else {
-			$probe = BotBlockerCache::testApcuConnection();
-		}
-		if ( ! empty( $probe['ok'] ) ) {
-			return true;
-		}
-		return new WP_Error( 'ability_backend_unavailable', __( 'The cache backend did not answer a connection probe, so the switch was left off.', 'botblocker-security' ) );
-	}
-
 	function bbcs_wp_ability_apply_early_phase( string $key, int $value ): void {
 		if ( ! class_exists( 'BotBlockerEarlyPhaseDedup' ) ) {
 			return;
@@ -635,18 +618,26 @@ if ( ! function_exists( 'bbcs_wp_ability_setting_switch_keys' ) ) {
 		$value    = $enabled ? 1 : 0;
 		$reason   = ( is_array( $input ) && isset( $input['reason'] ) && is_scalar( $input['reason'] ) ) ? sanitize_text_field( (string) $input['reason'] ) : '';
 
+		if ( $enabled && 'early_init_enable' === $key && ! BotBlockerAddons::canEnableEarlyInit() ) {
+			return new WP_Error( 'ability_forbidden', __( 'Early Init requires Cloud API and the Early Init addon to be enabled.', 'botblocker-security' ) );
+		}
+
 		if ( $enabled && class_exists( 'BotBlockerPro' ) && ! BotBlockerPro::allowsFeature( $key ) ) {
 			return new WP_Error( 'ability_forbidden', __( 'The license does not allow enabling this setting.', 'botblocker-security' ) );
 		}
 
 		if ( $changed && ! $dry_run ) {
-			if ( $enabled && in_array( $key, array( 'redis_enable', 'memcached_enable', 'apcu_enable' ), true ) ) {
-				$probe = bbcs_wp_ability_cache_backend_probe( $key );
-				if ( is_wp_error( $probe ) ) {
-					return $probe;
+			if ( in_array( $key, BotBlockerCache::BACKEND_FLAGS, true ) ) {
+				$selection = BotBlockerCache::applyBackendSelection( array( $key => $value ) );
+				BotBlockerFileRenderer::generateSettingsFile();
+				BotBlockerCache::clearFileCache();
+				if ( ! $selection['saved'] ) {
+					return new WP_Error( 'ability_execution_failed', __( 'The setting could not be saved.', 'botblocker-security' ) );
 				}
-			}
-			if ( ! bbcs_wp_ability_write_setting( $key, $value ) ) {
+				if ( $selection['warning'] !== '' ) {
+					return new WP_Error( 'ability_backend_unavailable', __( 'The cache backend did not answer a connection probe, so the switch was left off.', 'botblocker-security' ) );
+				}
+			} elseif ( ! bbcs_wp_ability_write_setting( $key, $value ) ) {
 				return new WP_Error( 'ability_execution_failed', __( 'The setting could not be saved.', 'botblocker-security' ) );
 			}
 			if ( in_array( $key, array( 'early_init_enable', 'mu_enable' ), true ) ) {

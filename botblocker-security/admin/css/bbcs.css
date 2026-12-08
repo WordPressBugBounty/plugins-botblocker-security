@@ -291,6 +291,55 @@ body.wp-admin.toplevel_page_bbcs_dashboard #wpbody-content {
 .bbcs-toggle.is-on .bbcs-toggle-knob { inset-inline-start: calc(var(--bbcs-toggle-w) - var(--bbcs-toggle-knob) - var(--bbcs-sp-1)); }
 .bbcs-toggle:disabled { opacity: .45; cursor: not-allowed; }
 .bbcs-toggle[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.bbcs-toggle.bbcs-toggle--locked,
+.bbcs-toggle.bbcs-toggle--locked.is-on,
+.bbcs-toggle.bbcs-toggle--locked:disabled { background: var(--bbcs-s3); border-color: transparent; opacity: 1; cursor: not-allowed; }
+.bbcs-toggle.bbcs-toggle--locked.is-on .bbcs-toggle-knob { inset-inline-start: var(--bbcs-sp-h); }
+.bbcs-toggle--locked .bbcs-toggle-knob { display: flex; align-items: center; justify-content: center; color: var(--bbcs-tx3); }
+.bbcs-toggle--locked .bbcs-ico { font-size: var(--bbcs-fs-nano); }
+.bbcs-option--locked { cursor: not-allowed; }
+.bbcs-option--locked .bbcs-option-label { flex: 0 1 auto; color: var(--bbcs-tx2); }
+.bbcs-option--locked .bbcs-help { margin-inline-start: auto; }
+.bbcs-toggle-wrap--locked { gap: var(--bbcs-sp-2h); }
+
+/* One PRO mark everywhere: small outlined gold chip with a crown */
+.bbcs-app {
+  --bbcs-pro-tx: #a14a06;
+  --bbcs-pro-tint: #fff8eb;
+  --bbcs-pro-line: #f1cf8f;
+  --bbcs-crown-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.3l4.27-3.67a.5.5 0 0 1 .8.52l-2.83 10.24a1 1 0 0 1-.96.74H5.81a1 1 0 0 1-.96-.74L2.02 6.02a.5.5 0 0 1 .8-.52l4.27 3.67a1 1 0 0 0 1.52-.3z'/%3E%3Crect x='5' y='19' width='14' height='2.4' rx='1.2'/%3E%3C/svg%3E");
+}
+.bbcs-option--locked .bbcs-pill--pro,
+.bbcs-pill--pro:not(.bbcs-pill--green):not(.bbcs-pill--amber):not(.bbcs-pill--violet):not(.bbcs-pill--addon):not(.bbcs-pill--red),
+.bbcs-price--pro,
+.bbcs-price-seg--pro,
+.bbcs-lock-link,
+.bbcs-addon-footer-left > a.bbcs-btn--full[href] {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--bbcs-pro-tx); background: var(--bbcs-pro-tint);
+  border: 1px solid var(--bbcs-pro-line); box-shadow: none; text-shadow: none;
+  font-size: var(--bbcs-fs-nano); font-weight: var(--bbcs-fw-bold); letter-spacing: .04em;
+  line-height: 1.5; white-space: nowrap; text-decoration: none;
+  padding: 0 7px; border-radius: var(--bbcs-r-pill); align-self: center;
+}
+.bbcs-option--locked .bbcs-pill--pro::before,
+.bbcs-pill--pro:not(.bbcs-pill--green):not(.bbcs-pill--amber):not(.bbcs-pill--violet):not(.bbcs-pill--addon):not(.bbcs-pill--red)::before,
+.bbcs-price--pro::before,
+.bbcs-price-seg--pro::before,
+.bbcs-lock-link::before,
+.bbcs-addon-footer-left > a.bbcs-btn--full[href]::before {
+  content: ''; width: 11px; height: 11px; flex: 0 0 auto;
+  background: currentColor; -webkit-mask: var(--bbcs-crown-mask) center / contain no-repeat; mask: var(--bbcs-crown-mask) center / contain no-repeat;
+}
+.bbcs-lock-link, .bbcs-addon-footer-left > a.bbcs-btn--full[href] {
+  font-size: var(--bbcs-fs-xs); letter-spacing: 0; padding: 5px var(--bbcs-sp-3); border-radius: var(--bbcs-r-md); transition: var(--bbcs-t-fast);
+}
+.bbcs-lock-link:hover, .bbcs-lock-link:focus-visible,
+.bbcs-addon-footer-left > a.bbcs-btn--full[href]:hover { background: #fdecc8; border-color: #e5b45a; color: var(--bbcs-pro-tx); }
+.bbcs-card[aria-disabled="true"] { background: var(--bbcs-s2); }
+.bbcs-card[aria-disabled="true"] > .bbcs-pill--pro { margin-bottom: var(--bbcs-sp-2h); }
+.bbcs-card[aria-disabled="true"] .bbcs-btn { opacity: .55; filter: grayscale(1); }
+.bbcs_label_input_box > .bbcs-pill--pro { margin-inline-end: auto; }
 .bbcs-btn:focus-visible { outline: var(--bbcs-focus-ring) solid var(--bbcs-focus-color); outline-offset: 2px; }
 .bbcs-btn--pri:focus-visible { outline-color: var(--bbcs-tx); }
 .bbcs-btn--danger:focus-visible { outline-color: var(--bbcs-red); }
@@ -1304,104 +1353,122 @@ a.bbcs-btn.is-disabled { pointer-events: none; }
   display: flex; flex-direction: column;
   position: relative;
   overflow: hidden;
-  transition: box-shadow var(--bbcs-t-mid), transform var(--bbcs-t-mid);
-  --bbcs-addon-rail: transparent;
-}
-.bbcs-addon::before {
-  content: '';
-  position: absolute; top: 0; bottom: 0; inset-inline-start: 0;
-  width: 4px;
-  background: var(--bbcs-addon-rail);
-  border-start-start-radius: var(--bbcs-r-md);
-  border-end-start-radius: var(--bbcs-r-md);
-  pointer-events: none;
-}
-.bbcs-addon--installed {
-  --bbcs-addon-rail: var(--bbcs-red);
-}
-.bbcs-addon--active {
-  --bbcs-addon-rail: var(--bbcs-green);
-  background: linear-gradient(180deg, var(--bbcs-green-dim), var(--bbcs-s1) 96px);
-  border-color: var(--bbcs-green-border);
-}
-.bbcs-addon--update {
-  --bbcs-addon-rail: var(--bbcs-amber);
-  background: linear-gradient(180deg, var(--bbcs-amber-dim), var(--bbcs-s1) 96px);
-}
-.bbcs-addon--attention {
-  --bbcs-addon-rail: var(--bbcs-red);
-  background: linear-gradient(180deg, var(--bbcs-red-dim), var(--bbcs-s1) 96px);
-  border-color: var(--bbcs-red-dim);
-}
-.bbcs-addon--available {
-  background: var(--bbcs-s2);
-  border-style: dashed;
-  border-color: var(--bbcs-line2);
+  border-radius: var(--bbcs-r-lg);
+  border-color: var(--bbcs-line);
   box-shadow: none;
+  transition: box-shadow var(--bbcs-t-mid), border-color var(--bbcs-t-mid);
 }
-.bbcs-addon--available .bbcs-tile {
-  opacity: .7;
-  filter: grayscale(.35);
-}
-.bbcs-addon--available:hover {
-  background: var(--bbcs-s1);
-  border-color: var(--bbcs-blue);
-}
-.bbcs-addon:hover {
-  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+.bbcs-addon:hover { border-color: var(--bbcs-line2); box-shadow: 0 4px 16px rgba(29, 35, 39, .06); }
+.bbcs-addon--update { border-color: var(--bbcs-amber-border); }
+.bbcs-addon--attention { border-color: var(--bbcs-red-dim); background: var(--bbcs-s1); }
+.bbcs-addon--available .bbcs-tile { filter: grayscale(.4); opacity: .8; }
+.bbcs-addon--price-whole_pro::before {
+  content: ''; position: absolute; top: 0; inset-inline: 0; height: 3px;
+  background: linear-gradient(90deg, var(--bbcs-pro-line), #f7dfae);
 }
 
-/* Header: icon tile + name/version on the left, active tag / actions right */
+/* Header: icon tile, then name over one meta line (version · price) */
 .bbcs-addon-head {
-  display: flex; align-items: flex-start; gap: var(--bbcs-sp-3);
-  padding: var(--bbcs-sp-4h) var(--bbcs-sp-4h) 0;
+  display: flex; align-items: center; gap: var(--bbcs-sp-3);
+  padding: var(--bbcs-sp-4) var(--bbcs-sp-4) 0;
+}
+.bbcs-addon-head .bbcs-tile {
+  width: 40px; height: 40px; flex: 0 0 40px;
+  border-radius: var(--bbcs-r-md);
+  background: var(--bbcs-s2); border: 1px solid var(--bbcs-line);
 }
 .bbcs-addon-info {
   flex: 1; min-width: 0;
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--bbcs-sp-2); row-gap: 2px;
 }
-.bbcs-addon-title-row {
-  display: flex; flex-direction: column; gap: var(--bbcs-sp-xs);
-}
+.bbcs-addon-title-row { display: contents; }
 .bbcs-addon-name {
-  font-weight: var(--bbcs-fw-bold); font-size: var(--bbcs-fs-md);
-  line-height: 1.3;
+  flex: 0 0 100%;
+  font-weight: var(--bbcs-fw-bold); font-size: var(--bbcs-fs-sm);
+  line-height: 1.3; color: var(--bbcs-tx);
 }
 .bbcs-addon-ver {
-  color: var(--bbcs-tx3); font-family: var(--bbcs-mono);
-  font-size: var(--bbcs-fs-2xs);
+  color: var(--bbcs-tx3); font-family: inherit;
+  font-size: var(--bbcs-fs-2xs); line-height: 1.5;
 }
 
 .bbcs-addon-head-actions {
   display: flex; align-items: center; gap: var(--bbcs-sp-1h);
-  flex-shrink: 0; margin-inline-start: auto;
+  flex-shrink: 0; margin-inline-start: auto; align-self: flex-start;
 }
+/* Group headings already say Installed / Available, and the switch says Enabled */
+.bbcs-addon-head-actions .bbcs-addon-status.bbcs-tag--blue,
+.bbcs-addon-head-actions .bbcs-addon-status.bbcs-tag--outline,
+.bbcs-addon-head-actions .bbcs-addon-status.bbcs-tag--green { display: none; }
 .bbcs-addon-tags {
   display: flex; align-items: center; gap: var(--bbcs-sp-1h);
   flex-wrap: wrap;
 }
 
-/* Body: description */
+/* Pricing: free is the default and reads as plain text, only PRO gets a mark */
+.bbcs-addon-ver::after { content: '\00B7'; margin-inline-start: var(--bbcs-sp-2); }
+.bbcs-price {
+  display: inline-flex; align-items: center; gap: 0;
+  font-size: var(--bbcs-fs-2xs); line-height: 1.5; white-space: nowrap;
+}
+.bbcs-price--free, .bbcs-price-seg--free { color: var(--bbcs-tx3); font-weight: var(--bbcs-fw-normal); background: none; box-shadow: none; padding: 0; }
+.bbcs-price--free .bbcs-ico { display: none; }
+.bbcs-price--split { gap: var(--bbcs-sp-1h); }
+.bbcs-price.bbcs-price--pro { gap: 4px; }
+.bbcs-price-seg--free::after { content: ' +'; }
+.bbcs-tag--outline { background: transparent; color: var(--bbcs-tx2); box-shadow: inset 0 0 0 1px var(--bbcs-line2); }
+.bbcs-addon-group {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: var(--bbcs-sp-3);
+  margin: var(--bbcs-sp-3) 0 0; padding: 0;
+  font-size: var(--bbcs-fs-2xs); font-weight: var(--bbcs-fw-bold);
+  color: var(--bbcs-tx3); text-transform: uppercase; letter-spacing: .08em;
+}
+.bbcs-addon-group:first-child { margin-top: 0; }
+.bbcs-addon-group::after { content: ''; flex: 1; height: 1px; background: var(--bbcs-line); }
+.bbcs-addon-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--bbcs-sp-1) var(--bbcs-sp-5);
+  margin-bottom: var(--bbcs-sp-4); padding: 0;
+  font-size: var(--bbcs-fs-2xs); color: var(--bbcs-tx3);
+}
+.bbcs-addon-legend-item { display: inline-flex; align-items: center; gap: var(--bbcs-sp-1h); }
+.bbcs-addon-legend .bbcs-price--free, .bbcs-addon-legend .bbcs-price-seg--free { color: var(--bbcs-tx); font-weight: var(--bbcs-fw-semibold); }
+
+/* Body: tagline + highlights, or the legacy description */
 .bbcs-addon-body {
-  padding: var(--bbcs-sp-3) var(--bbcs-sp-4h);
+  padding: var(--bbcs-sp-3) var(--bbcs-sp-4) var(--bbcs-sp-4);
   flex: 1;
+}
+.bbcs-addon-tagline {
+  color: var(--bbcs-tx); font-size: var(--bbcs-fs-xs);
+  font-weight: var(--bbcs-fw-normal); line-height: 1.5;
+}
+.bbcs-addon-highlights {
+  margin: var(--bbcs-sp-2) 0 0; padding: 0;
+  list-style: none;
+  display: flex; flex-direction: column; gap: 2px;
+  color: var(--bbcs-tx3); font-size: var(--bbcs-fs-2xs); line-height: 1.5;
+}
+.bbcs-addon-highlights li { margin: 0; position: relative; padding-inline-start: 14px; }
+.bbcs-addon-highlights li::before {
+  content: ''; position: absolute; inset-inline-start: 2px; top: .68em;
+  width: 4px; height: 4px; border-radius: var(--bbcs-r-pill); background: var(--bbcs-line2);
 }
 .bbcs-addon-desc {
   color: var(--bbcs-tx2); font-size: var(--bbcs-fs-xs);
   line-height: 1.5;
 }
 
-/* Horizontal Divider */
-.bbcs-addon-divider {
-  border-top: 1px solid var(--bbcs-line);
-  margin: 0 var(--bbcs-sp-4h);
-}
+.bbcs-addon-divider { display: none; }
 
 /* Footer: toggle/install left, action buttons right */
 .bbcs-addon-footer {
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--bbcs-sp-2);
-  padding: var(--bbcs-sp-3) var(--bbcs-sp-4h);
+  padding: var(--bbcs-sp-2h) var(--bbcs-sp-4);
   margin-top: auto;
+  border-top: 1px solid var(--bbcs-line);
+  min-height: 52px; box-sizing: border-box;
 }
 .bbcs-addon-footer-left {
   display: flex; align-items: center; gap: var(--bbcs-sp-2);
@@ -1410,13 +1477,27 @@ a.bbcs-btn.is-disabled { pointer-events: none; }
   display: flex; align-items: center; gap: var(--bbcs-sp-2);
 }
 .bbcs-toggle-label {
-  font-size: var(--bbcs-fs-xs); font-weight: var(--bbcs-fw-bold);
-  color: var(--bbcs-tx1);
+  font-size: var(--bbcs-fs-xs); font-weight: var(--bbcs-fw-semibold);
+  color: var(--bbcs-tx3);
 }
+.bbcs-toggle.is-on + .bbcs-toggle-label { color: var(--bbcs-tx); }
+/* A locked add-on shows the plan it needs, not an inert switch */
+.bbcs-addon .bbcs-toggle-wrap--locked .bbcs-toggle--locked { display: none; }
 .bbcs-addon-footer-right {
-  display: flex; align-items: center; gap: var(--bbcs-sp-1h);
+  display: flex; flex-direction: row-reverse; align-items: center; gap: 2px;
   margin-inline-start: auto;
 }
+.bbcs-addon-footer-right .bbcs-btn--icon {
+  background: transparent; border-color: transparent; color: var(--bbcs-tx3);
+  border-radius: var(--bbcs-r-md);
+}
+.bbcs-addon-footer-right .bbcs-btn--icon:hover { background: var(--bbcs-s2); color: var(--bbcs-wp-blue); }
+.bbcs-addon-footer-right .bbcs-btn--danger { opacity: 0; transition: opacity var(--bbcs-t-fast); }
+.bbcs-addon:hover .bbcs-addon-footer-right .bbcs-btn--danger,
+.bbcs-addon-footer-right .bbcs-btn--danger:focus-visible { opacity: 1; }
+.bbcs-addon-footer-right .bbcs-btn--danger:hover { background: var(--bbcs-red-dim); color: var(--bbcs-red); }
+.bbcs-addon-footer-right .bbcs-addon-reinstall { background: var(--bbcs-s1); border-color: var(--bbcs-wp-blue); color: var(--bbcs-wp-blue); }
+.bbcs-addon-footer-left > a.bbcs-btn--full[href] { width: auto; }
 
 .bbcs-addon-install-form {
   flex: 1; display: flex; margin: 0;

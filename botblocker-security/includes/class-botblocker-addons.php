@@ -4,6 +4,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! class_exists( 'BotBlockerPro', false ) ) {
+	require_once BOTBLOCKER_DIR . 'includes/pro/class-botblocker-pro.php';
+}
+
 class BotBlockerAddons {
 
 	/**
@@ -38,6 +42,10 @@ class BotBlockerAddons {
 				continue;
 			}
 			$slug   = sanitize_key( (string) $slug );
+			$license_block = array( 'mode' => self::LICENSE_MODE_FREE, 'sku' => $slug );
+			if ( isset( $addon['license'] ) && is_array( $addon['license'] ) ) {
+				$license_block = $addon['license'];
+			}
 			$market[] = array(
 				'name'          => isset( $addon['name'] ) ? (string) $addon['name'] : $slug,
 				'slug'          => $slug,
@@ -45,6 +53,8 @@ class BotBlockerAddons {
 				'description'   => isset( $addon['description'] ) ? (string) $addon['description'] : '',
 				'icon'          => isset( $addon['icon'] ) ? (string) $addon['icon'] : '',
 				'requires_core' => isset( $addon['requires_core'] ) ? (string) $addon['requires_core'] : '',
+				'license'       => $license_block,
+				'ui'            => self::cardUi( $addon ),
 				'url'           => '',
 				'enabled'       => true,
 			);
@@ -111,7 +121,13 @@ class BotBlockerAddons {
 	const CHANNEL_DEV    = 'dev';
 	const CHANNEL_STABLE = 'stable';
 
+	const LICENSE_MODE_FREE     = 'free';
+	const LICENSE_MODE_FREEMIUM = 'freemium';
+	const LICENSE_MODE_WHOLE_PRO = 'whole_pro';
+
 	const LEDGER_OPTION = 'bbcs_addon_ledger';
+
+	const LICENSE_LAPSE_ALERT = 'bbcs_license_lapse_cleanup_alert';
 
 	const LEDGER_LOCK_FILE = 'bbcs-ledger-lock';
 
@@ -223,15 +239,15 @@ class BotBlockerAddons {
 		}
 		if ( ! empty( $clean ) ) {
 			self::setActive( array_values( array_diff( self::getActive(), $clean ) ) );
+			foreach ( array_unique( $clean ) as $slug ) {
+				self::removeLeftovers( $slug );
+			}
 		}
 		if ( ! empty( $failed ) && class_exists( 'BotBlockerAlerts' ) ) {
 			BotBlockerAlerts::setAddonFailed( $failed );
 		}
 	}
 
-	/**
-	 * Layer-1 / boot throw: drop early-init, strip wp-config, keep the site up.
-	 */
 	public static function panicEarlyInitLayer( \Throwable $e ): void {
 		$early_slug = defined( 'BBCS_EARLY_INIT_SLUG' ) ? BBCS_EARLY_INIT_SLUG : 'bbcs-early-init';
 		$slugs      = array();
@@ -289,6 +305,9 @@ class BotBlockerAddons {
 		}
 		if ( ! empty( $slugs ) ) {
 			self::setActive( array_values( array_diff( self::getActive(), $slugs ) ) );
+			foreach ( array_unique( $slugs ) as $slug ) {
+				self::removeLeftovers( $slug );
+			}
 		}
 		BotBlockerAlerts::setAddonUpdateFailed( $failed );
 	}
@@ -544,7 +563,7 @@ class BotBlockerAddons {
 		return trailingslashit( self::rootUrl() ) . rawurlencode( $slug ) . '/' . str_replace( '%2F', '/', rawurlencode( $relative ) );
 	}
 
-	public static function parseManifest( string $base, string $slug = '' ): array {
+	public static function parseManifest( string $base, string $slug = '', bool $installed = false ): array {
 		static $cache = array();
 
 		$manifest_file = trailingslashit( $base ) . 'bbcs-addon.json';
@@ -554,7 +573,8 @@ class BotBlockerAddons {
 
 		clearstatcache( true, $manifest_file );
 		$mtime = (int) @filemtime( $manifest_file );
-		$key   = $manifest_file . '|' . $mtime;
+		// Size in the key: an update can replace a manifest within the same second, and path+mtime alone then serves the stale copy.
+		$key   = $manifest_file . '|' . $mtime . '|' . (int) @filesize( $manifest_file ) . '|' . (int) $installed;
 
 		if ( array_key_exists( $key, $cache ) ) {
 			return $cache[ $key ];
@@ -570,7 +590,18 @@ class BotBlockerAddons {
 			return array();
 		}
 
+		$legacy_license = $installed && strpos( $slug, 'bbcs-' ) === 0
+			&& sanitize_key( $slug ) === $slug && ! array_key_exists( 'license', $manifest );
+		if ( $legacy_license ) {
+			$bundled_base = BotBlockerMultisite::getPluginAddonsDir() . $slug;
+			$bundled = self::parseManifest( $bundled_base, $slug );
+			if ( ! empty( $bundled['valid'] ) ) {
+				$manifest['license'] = $bundled['license'];
+			}
+		}
+
 		$result = self::normalizeManifest( $manifest, $base, $slug );
+		$result['legacy_license'] = $legacy_license;
 		$cache[ $key ] = $result;
 		return $result;
 	}
@@ -646,7 +677,9 @@ class BotBlockerAddons {
 		$ui      = self::normalizeUi( $manifest, $name );
 		$storage = self::normalizeStorage( $manifest );
 		$abilities = self::normalizeAbilities( $manifest );
-		$valid = $slug !== ''
+		$license = self::normalizeLicense( $manifest, $slug );
+		$valid = $license !== null
+			&& $slug !== ''
 			&& $slug === sanitize_key( $slug )
 			&& ( $folder_slug === '' || $folder_slug === $slug )
 			&& $schema !== ''
@@ -689,8 +722,212 @@ class BotBlockerAddons {
 			'ui'                => $ui,
 			'storage'           => $storage,
 			'abilities'         => $abilities,
+			'license'           => $license,
+			'leftovers'         => self::normalizeLeftovers( $manifest ),
 			'captcha_modes'     => self::normalizeCaptcha( $manifest, $base ),
 		);
+	}
+
+	private static function normalizeLeftovers( array $manifest ): array {
+		$entries = $manifest['leftovers'] ?? null;
+		if ( ! is_array( $entries ) ) {
+			return array();
+		}
+		$leftovers = array();
+		foreach ( $entries as $entry ) {
+			if ( ! is_array( $entry ) ) {
+				continue;
+			}
+			$root = $entry['root'] ?? null;
+			$file = $entry['file'] ?? null;
+			if ( ! in_array( $root, array( 'data', 'mu_plugins', 'wp_content' ), true )
+				|| ! is_string( $file ) || ! preg_match( '/^[a-zA-Z0-9_.-]+(?<!\.)$/D', $file )
+				|| strpos( $file, '..' ) !== false ) {
+				continue;
+			}
+			$leftover = array( 'root' => $root, 'file' => $file );
+			if ( array_key_exists( 'marker', $entry ) ) {
+				if ( ! is_string( $entry['marker'] ) || trim( $entry['marker'] ) === '' ) {
+					continue;
+				}
+				$leftover['marker'] = $entry['marker'];
+			}
+			$leftovers[] = $leftover;
+		}
+		return $leftovers;
+	}
+
+	public static function normalizeLicense( array $manifest, string $slug ): ?array {
+		if ( array_key_exists( 'license', $manifest ) ) {
+			return self::normalizeLicenseBlock( $manifest['license'] );
+		}
+		if ( strpos( $slug, 'bbcs-' ) === 0 ) {
+			return null;
+		}
+		return self::normalizeLicenseBlock( array( 'mode' => self::LICENSE_MODE_FREE ) );
+	}
+
+	public static function normalizeLicenseBlock( $license ): ?array {
+		if ( ! is_array( $license ) ) {
+			return null;
+		}
+		$mode = '';
+		if ( isset( $license['mode'] ) && is_scalar( $license['mode'] ) ) {
+			$mode = strtolower( trim( (string) $license['mode'] ) );
+		}
+		if ( ! in_array( $mode, array( self::LICENSE_MODE_FREE, self::LICENSE_MODE_FREEMIUM, self::LICENSE_MODE_WHOLE_PRO ), true ) ) {
+			return null;
+		}
+		$sku = sanitize_key( (string) ( $license['sku'] ?? '' ) );
+		$tier = '';
+		if ( isset( $license['tier'] ) ) {
+			if ( ! is_scalar( $license['tier'] ) ) {
+				return null;
+			}
+			$tier = strtolower( trim( (string) $license['tier'] ) );
+		}
+		if ( $tier === '' ) {
+			$tier = BotBlockerPro::TIER_PREMIUM;
+		} elseif ( ! BotBlockerPro::isValidTier( $tier ) ) {
+			return null;
+		}
+		$pro_options = array();
+		$pro_defaults = array();
+		$pro_tiers = array();
+		$pro_actions = array();
+		$pro_labels = array();
+		if ( $mode === self::LICENSE_MODE_FREEMIUM ) {
+			$raw_options = $license['pro_options'] ?? array();
+			$raw_defaults = $license['pro_defaults'] ?? array();
+			$raw_tiers = $license['pro_tiers'] ?? array();
+			$raw_actions = $license['pro_actions'] ?? array();
+			if ( ! is_array( $raw_options ) ) {
+				$raw_options = array();
+			}
+			if ( ! is_array( $raw_defaults ) ) {
+				$raw_defaults = array();
+			}
+			if ( ! is_array( $raw_tiers ) ) {
+				$raw_tiers = array();
+			}
+			if ( ! is_array( $raw_actions ) ) {
+				$raw_actions = array();
+			}
+			foreach ( $raw_options as $raw_key ) {
+				$key = sanitize_key( (string) $raw_key );
+				if ( $key === '' ) {
+					continue;
+				}
+				if ( ! array_key_exists( $key, $raw_defaults ) ) {
+					return null;
+				}
+				$pro_options[] = $key;
+				$pro_defaults[ $key ] = $raw_defaults[ $key ];
+			}
+			foreach ( $raw_tiers as $raw_key => $raw_tier ) {
+				$key = sanitize_key( (string) $raw_key );
+				if ( $key === '' || ! in_array( $key, $pro_options, true ) ) {
+					return null;
+				}
+				if ( ! is_scalar( $raw_tier ) ) {
+					return null;
+				}
+				$tier_value = strtolower( trim( (string) $raw_tier ) );
+				if ( ! BotBlockerPro::isValidTier( $tier_value ) ) {
+					return null;
+				}
+				$pro_tiers[ $key ] = $tier_value;
+			}
+			foreach ( $raw_actions as $raw_action ) {
+				$action = sanitize_key( (string) $raw_action );
+				if ( $action !== '' ) {
+					$pro_actions[] = $action;
+				}
+			}
+			$pro_actions = array_values( array_unique( $pro_actions ) );
+			$raw_labels = $license['pro_labels'] ?? array();
+			if ( ! is_array( $raw_labels ) ) {
+				$raw_labels = array();
+			}
+			// Display-only: a bad label is dropped, never invalidates the block.
+			foreach ( $raw_labels as $raw_key => $raw_label ) {
+				$key = sanitize_key( (string) $raw_key );
+				if ( ! in_array( $key, $pro_options, true ) || ! is_string( $raw_label ) ) {
+					continue;
+				}
+				$label = sanitize_text_field( $raw_label );
+				if ( $label !== '' ) {
+					$pro_labels[ $key ] = $label;
+				}
+			}
+		}
+		return array(
+			'mode'         => $mode,
+			'sku'          => $sku,
+			'tier'         => $tier,
+			'pro_options'  => $pro_options,
+			'pro_defaults' => $pro_defaults,
+			'pro_tiers'    => $pro_tiers,
+			'pro_actions'  => $pro_actions,
+			'pro_labels'   => $pro_labels,
+		);
+	}
+
+	// Installed and valid: its own manifest. Not installed or broken: the feed item is only a UX hint.
+	public static function licenseBlockFor( string $slug, $feed_mode = null, $feed_tier = null ): array {
+		$addons = self::scanAll();
+		if ( ! empty( $addons[ $slug ]['valid'] ) && is_array( $addons[ $slug ]['license'] ?? null ) ) {
+			return $addons[ $slug ]['license'];
+		}
+		$mode = strtolower( trim( (string) $feed_mode ) );
+		if ( ! in_array( $mode, array( self::LICENSE_MODE_FREEMIUM, self::LICENSE_MODE_WHOLE_PRO ), true ) ) {
+			$mode = self::LICENSE_MODE_FREE;
+		}
+		$tier = strtolower( trim( (string) $feed_tier ) );
+		if ( ! BotBlockerPro::isValidTier( $tier ) ) {
+			$tier = BotBlockerPro::TIER_PREMIUM;
+		}
+		return array(
+			'mode' => $mode,
+			'sku'  => '',
+			'tier' => $tier,
+		);
+	}
+
+	public static function pricingMode( string $slug, $feed_mode = null ): string {
+		return (string) self::licenseBlockFor( $slug, $feed_mode )['mode'];
+	}
+
+	public static function licenseAllows( string $tier ): bool {
+		return BotBlockerMultisite::isAddonsLocalMode() || BotBlockerPro::licenseAllows( $tier );
+	}
+
+	public static function licenseBlockAllows( ?array $license ): bool {
+		if ( ! is_array( $license ) ) {
+			return true;
+		}
+		$mode = isset( $license['mode'] ) ? strtolower( trim( (string) $license['mode'] ) ) : '';
+		if ( $mode !== self::LICENSE_MODE_WHOLE_PRO ) {
+			return true;
+		}
+		$tier = isset( $license['tier'] ) ? (string) $license['tier'] : '';
+		return self::licenseAllows( $tier );
+	}
+
+	public static function canInstall( string $slug, $feed_mode = null, $feed_tier = null ): bool {
+		return self::licenseBlockAllows( self::licenseBlockFor( $slug, $feed_mode, $feed_tier ) );
+	}
+
+	public static function canActivate( string $slug ): bool {
+		$addons = self::scanAll();
+		if ( isset( $addons[ $slug ] ) && empty( $addons[ $slug ]['valid'] ) ) {
+			return false;
+		}
+		return self::licenseBlockAllows( self::licenseBlockFor( $slug ) );
+	}
+
+	public static function guardWholePro( string $slug ): bool {
+		return self::canActivate( $slug );
 	}
 
 	private static function normalizeAbilities( array $manifest ): array {
@@ -882,6 +1119,23 @@ class BotBlockerAddons {
 			'priority' => isset( $palette['priority'] ) && is_numeric( $palette['priority'] ) ? (int) $palette['priority'] : 50,
 		);
 
+		$ui['tagline'] = '';
+		if ( isset( $raw['tagline'] ) && is_scalar( $raw['tagline'] ) ) {
+			$ui['tagline'] = trim( (string) $raw['tagline'] );
+		}
+		$ui['highlights'] = array();
+		if ( isset( $raw['highlights'] ) && is_array( $raw['highlights'] ) ) {
+			foreach ( $raw['highlights'] as $highlight ) {
+				if ( ! is_scalar( $highlight ) ) {
+					continue;
+				}
+				$highlight = trim( (string) $highlight );
+				if ( $highlight !== '' ) {
+					$ui['highlights'][] = $highlight;
+				}
+			}
+		}
+
 		$ui['settings_sections'] = array();
 		if ( isset( $raw['settings_sections'] ) && is_array( $raw['settings_sections'] ) ) {
 			foreach ( $raw['settings_sections'] as $section_name => $section_cfg ) {
@@ -896,6 +1150,23 @@ class BotBlockerAddons {
 		}
 
 		return $ui;
+	}
+
+	private static function cardUi( array $addon ): array {
+		$card = array(
+			'tagline'    => '',
+			'highlights' => array(),
+		);
+		if ( ! isset( $addon['ui'] ) || ! is_array( $addon['ui'] ) ) {
+			return $card;
+		}
+		if ( isset( $addon['ui']['tagline'] ) ) {
+			$card['tagline'] = (string) $addon['ui']['tagline'];
+		}
+		if ( isset( $addon['ui']['highlights'] ) && is_array( $addon['ui']['highlights'] ) ) {
+			$card['highlights'] = array_values( $addon['ui']['highlights'] );
+		}
+		return $card;
 	}
 
 	private static function normalizeStorage( array $manifest ): array {
@@ -958,10 +1229,15 @@ class BotBlockerAddons {
 		$dataFile = BotBlockerMultisite::getDataDir() . 'addons.php';
 		if ( file_exists( $dataFile ) ) {
 			$loaded = BotBlockerDataFile::safeLoad( $dataFile );
-			if ( is_array( $loaded ) ) {
-				self::$scanCache = $loaded;
-				return self::$scanCache;
+			foreach ( $loaded as $entry ) {
+				if ( ! is_array( $entry ) || ! array_key_exists( 'license', $entry ) || ! isset( $entry['legacy_license'] ) || ( ! empty( $entry['valid'] ) && ! is_array( $entry['license'] ) ) ) {
+					self::$scanCache = self::scanAllRaw();
+					BotBlockerFileRenderer::renderAddons();
+					return self::$scanCache;
+				}
 			}
+			self::$scanCache = $loaded;
+			return self::$scanCache;
 		}
 
 		self::$scanCache = self::scanAllRaw();
@@ -988,7 +1264,7 @@ class BotBlockerAddons {
 			if ( ! is_dir( $base ) ) {
 				continue;
 			}
-			$manifest = self::parseManifest( $base, $slug );
+			$manifest = self::parseManifest( $base, $slug, true );
 			if ( ! empty( $manifest ) ) {
 				$addons[ $slug ] = $manifest;
 			}
@@ -1044,6 +1320,15 @@ class BotBlockerAddons {
 	public static function isActive( string $slug ): bool {
 		$slug = sanitize_key( $slug );
 		return in_array( $slug, self::getActive(), true );
+	}
+
+	public static function earlyInitLicenseAllows(): bool {
+		$license = self::licenseBlockFor( 'bbcs-early-init' );
+		return self::licenseAllows( $license['tier'] );
+	}
+
+	public static function canEnableEarlyInit(): bool {
+		return self::isActive( 'bbcs-early-init' ) && self::earlyInitLicenseAllows();
 	}
 
 	/**
@@ -1259,6 +1544,9 @@ class BotBlockerAddons {
 			if ( ! isset( $addons[ $slug ] ) || empty( $addons[ $slug ]['valid'] ) || ( $addons[ $slug ]['source_format'] ?? '' ) !== 'v2' || ! self::isCompatible( $addons[ $slug ] ) || ! self::declaresFeature( $addons[ $slug ], 'traffic_decision_provider' ) ) {
 				continue;
 			}
+			if ( ! self::guardWholePro( $slug ) ) {
+				continue;
+			}
 
 			$pre_run = isset( $addons[ $slug ]['pre_run'] ) && is_array( $addons[ $slug ]['pre_run'] ) ? $addons[ $slug ]['pre_run'] : array();
 			if ( empty( $pre_run['enabled'] ) || empty( $pre_run['file'] ) || ( $pre_run['contract'] ?? '' ) !== 'traffic_decision_provider' || empty( $pre_run['register'] ) || ( empty( $pre_run['ready_constant'] ) && empty( $pre_run['ready_callback'] ) ) ) {
@@ -1320,6 +1608,9 @@ class BotBlockerAddons {
 				continue; // ACTIVE addons only — an inactive provider must never verify
 			}
 			$configs = isset( $addons[ $slug ]['captcha_modes'] ) && is_array( $addons[ $slug ]['captcha_modes'] ) ? $addons[ $slug ]['captcha_modes'] : array();
+			if ( empty( $configs ) || ! self::guardWholePro( $slug ) ) {
+				continue;
+			}
 			foreach ( $configs as $config ) {
 				BotBlockerCaptchaRegistry::register(
 					(int) $config['id'],
@@ -1338,6 +1629,9 @@ class BotBlockerAddons {
 				continue;
 			}
 			if ( empty( $addon['valid'] ) || empty( $addon['captcha_modes'] ) || ! self::isCompatible( $addon ) ) {
+				continue;
+			}
+			if ( ! self::guardWholePro( $slug ) ) {
 				continue;
 			}
 			try {
@@ -1468,6 +1762,9 @@ class BotBlockerAddons {
 				self::loadCore( $addons[ $slug ] );
 				$sanitize = $addons[ $slug ]['settings_sanitize'] ?? '';
 				$clean    = is_callable( $sanitize ) ? call_user_func( $sanitize, $raw ) : self::sanitizeSettingsValue( $raw );
+				if ( $addons[ $slug ]['license']['mode'] === self::LICENSE_MODE_FREEMIUM ) {
+					$clean = self::gateSettings( $slug, $clean );
+				}
 				update_option( $option, $clean );
 			} catch ( \Throwable $e ) {
 				self::panic(
@@ -1599,6 +1896,11 @@ class BotBlockerAddons {
 					continue;
 				}
 
+				if ( ! self::canInstall( $slug ) ) {
+					self::debugLogAutoUpdateSkip( $slug, 'whole_pro without entitlement' );
+					continue;
+				}
+
 				self::debugLog( 'autoUpdate: download ' . $slug . ' from ' . $url );
 				$tmp = download_url( $url );
 				if ( is_wp_error( $tmp ) ) {
@@ -1626,6 +1928,10 @@ class BotBlockerAddons {
 				}
 
 				if ( is_wp_error( $installed ) ) {
+					if ( 'pro_required' === $installed->get_error_code() ) {
+						self::debugLogAutoUpdateSkip( $slug, 'package requires a license the tier does not cover' );
+						continue;
+					}
 					self::debugLog( 'autoUpdate: install failed ' . $slug . ': ' . $installed->get_error_code() . ' ' . $installed->get_error_message() );
 					$result['failed'][] = array(
 						'slug'  => $slug,
@@ -1710,11 +2016,17 @@ class BotBlockerAddons {
 		foreach ( $incompatible_slugs as $ceiling_slug ) {
 			unset( $gateway_addons[ $ceiling_slug ] );
 		}
+		foreach ( array_keys( $gateway_addons ) as $gateway_slug ) {
+			if ( ! self::guardWholePro( $gateway_slug ) ) {
+				unset( $gateway_addons[ $gateway_slug ] );
+			}
+		}
 		self::registerGatewayConfigs( $gateway_addons );
 
-		$loaded             = array();
-		$failed             = array();
-		$failed_slugs       = array();
+		$loaded                     = array();
+		$failed                     = array();
+		$failed_slugs               = array();
+		$early_init_license_skipped = false;
 
 		foreach ( $active as $slug ) {
 			if ( ! isset( $addons[ $slug ] ) || ! $addons[ $slug ]['valid'] ) {
@@ -1738,6 +2050,12 @@ class BotBlockerAddons {
 					'requires_core' => $addons[ $slug ]['requires_core'],
 				);
 				$incompatible_slugs[] = $slug;
+				continue;
+			}
+
+			if ( ! self::guardWholePro( $slug ) ) {
+				$early_init_license_skipped = $early_init_license_skipped || $slug === 'bbcs-early-init';
+				self::debugLog( 'includeAll: whole_pro without entitlement, skipped ' . $slug );
 				continue;
 			}
 
@@ -1849,6 +2167,10 @@ class BotBlockerAddons {
 			}
 		}
 
+		if ( ! $early_init_ok && $early_init_license_skipped && self::isActive( 'bbcs-early-init' ) ) {
+			return;
+		}
+
 		if ( ! $early_init_ok || ! $cloud_api_active ) {
 			try {
 				if ( $early_init_ok && class_exists( 'BBCS_Early_Init_Core' ) ) {
@@ -1915,6 +2237,8 @@ class BotBlockerAddons {
 			} else {
 				delete_transient( 'bbcs_addon_redeploy_failed_alert' );
 				update_option( 'bbcs_plugin_version', BOTBLOCKER_VERSION, true );
+				// The generated addons.php must carry the license blocks (5.7): rebuild after a successful redeploy or version change.
+				BotBlockerFileRenderer::renderAddons();
 			}
 		}
 	}
@@ -2096,6 +2420,54 @@ class BotBlockerAddons {
 		return self::replaceRuntimeCopy( $src, $dest );
 	}
 
+	private static function removeLeftovers( string $slug ): void {
+		try {
+			$addon = self::parseManifest( trailingslashit( self::rootDir() ) . $slug, $slug );
+			if ( ( $addon['slug'] ?? '' ) !== $slug || empty( $addon['leftovers'] ) ) {
+				$addon = self::parseManifest( BotBlockerMultisite::getPluginAddonsDir() . $slug, $slug );
+			}
+			foreach ( $addon['leftovers'] ?? array() as $entry ) {
+				$file = self::findOwnedLeftover( $entry );
+				if ( $file !== '' ) {
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- remove an owned add-on leftover file
+					@unlink( $file );
+				}
+			}
+		} catch ( \Throwable $e ) {
+			self::debugLog( 'Emergency cleanup failed for ' . $slug . ': ' . $e->getMessage() );
+		}
+	}
+
+	private static function findOwnedLeftover( array $entry ): string {
+		switch ( $entry['root'] ) {
+			case 'data':
+				$directory = BotBlockerMultisite::getNetworkDataDir();
+				break;
+			case 'mu_plugins':
+				$directory = WPMU_PLUGIN_DIR;
+				break;
+			case 'wp_content':
+				$directory = WP_CONTENT_DIR;
+				break;
+			default:
+				return '';
+		}
+		if ( $directory === '' ) {
+			return '';
+		}
+		$file = trailingslashit( $directory ) . $entry['file'];
+		if ( is_link( $file ) || ! is_file( $file ) ) {
+			return '';
+		}
+		if ( isset( $entry['marker'] ) ) {
+			$contents = @file_get_contents( $file );
+			if ( $contents === false || strpos( $contents, $entry['marker'] ) === false ) {
+				return '';
+			}
+		}
+		return $file;
+	}
+
 	public static function deactivateAddon( string $slug ): void {
 		$slug   = sanitize_key( $slug );
 		$active = self::getActive();
@@ -2104,8 +2476,299 @@ class BotBlockerAddons {
 		}
 		$active = array_values( array_diff( $active, array( $slug ) ) );
 		self::setActive( $active );
-		// No lifecycle dispatch: the stale copy itself is what may fatal.
+		self::removeLeftovers( $slug );
 		do_action( 'bbcs_addon_toggled', $slug, false );
+	}
+
+	private static $freemium_option_map = null;
+
+	private static $entitlement_filters = array();
+
+	public static function registerEntitlementFilters(): void {
+		self::$freemium_option_map = null;
+		foreach ( self::scanAll() as $slug => $addon ) {
+			if ( empty( $addon['valid'] ) ) {
+				continue;
+			}
+			$option = isset( $addon['settings_option'] ) ? (string) $addon['settings_option'] : '';
+			if ( $option === '' || isset( self::$entitlement_filters[ $option ] ) ) {
+				continue;
+			}
+			$block = self::freemiumBlockForOption( $option );
+			if ( $block === null ) {
+				continue;
+			}
+			$callback = static function ( $value ) use ( $block ) {
+				return BotBlockerAddons::applyEntitlementFilters( $value, $block );
+			};
+			add_filter( 'option_' . $option, $callback, 10, 1 );
+			self::$entitlement_filters[ $option ] = $callback;
+		}
+	}
+
+	public static function resetFreemiumOptionMap(): void {
+		self::$freemium_option_map = null;
+	}
+
+	public static function entitlementFilterOptions(): array {
+		return array_keys( self::$entitlement_filters );
+	}
+
+	public static function clearEntitlementFilters(): void {
+		foreach ( self::$entitlement_filters as $option => $callback ) {
+			remove_filter( 'option_' . $option, $callback, 10 );
+		}
+		self::$entitlement_filters = array();
+	}
+
+	private static function freemiumBlockForOption( string $option ) {
+		if ( self::$freemium_option_map === null ) {
+			self::$freemium_option_map = array();
+			foreach ( self::scanAll() as $slug => $addon ) {
+				if ( empty( $addon['valid'] ) ) {
+					continue;
+				}
+				$opt = isset( $addon['settings_option'] ) ? (string) $addon['settings_option'] : '';
+				if ( $opt === '' || isset( self::$freemium_option_map[ $opt ] ) ) {
+					continue;
+				}
+				$block = self::licenseBlockFor( (string) $slug );
+				if ( ( $block['mode'] ?? '' ) !== self::LICENSE_MODE_FREEMIUM ) {
+					continue;
+				}
+				self::$freemium_option_map[ $opt ] = $block;
+			}
+		}
+		if ( isset( self::$freemium_option_map[ $option ] ) ) {
+			return self::$freemium_option_map[ $option ];
+		}
+		return null;
+	}
+
+	public static function applyEntitlementFilters( $value, array $block ) {
+		$stored = $value;
+		if ( ! is_array( $stored ) ) {
+			$stored = array();
+		}
+		foreach ( $block['pro_options'] as $key ) {
+			$tier = $block['pro_tiers'][ $key ] ?? $block['tier'];
+			if ( self::licenseAllows( $tier ) ) {
+				continue;
+			}
+			$stored[ $key ] = $block['pro_defaults'][ $key ];
+		}
+		if ( is_array( $value ) ) {
+			return $stored;
+		}
+		if ( $value === false || $value === null ) {
+			// Option not stored yet: hand back the gated keys, the addon merges its own defaults.
+			return $stored;
+		}
+		return $value;
+	}
+
+	public static function gateSettings( string $slug, array $clean ): array {
+		$addons = self::scanAll();
+		if ( ! isset( $addons[ $slug ] ) || empty( $addons[ $slug ]['valid'] ) || empty( $addons[ $slug ]['settings_option'] ) ) {
+			return $clean;
+		}
+		$option = (string) $addons[ $slug ]['settings_option'];
+		$block = self::licenseBlockFor( $slug );
+		if ( ( $block['mode'] ?? '' ) !== self::LICENSE_MODE_FREEMIUM ) {
+			return $clean;
+		}
+		foreach ( $block['pro_options'] as $key ) {
+			$tier = $block['pro_tiers'][ $key ] ?? $block['tier'];
+			if ( self::licenseAllows( $tier ) ) {
+				continue;
+			}
+			$raw = self::rawOptionValue( $option );
+			if ( is_array( $raw ) && array_key_exists( $key, $raw ) ) {
+				$clean[ $key ] = $raw[ $key ];
+			} else {
+				unset( $clean[ $key ] );
+			}
+		}
+		return $clean;
+	}
+
+	private static function rawOptionValue( string $option ) {
+		$had_filter = isset( self::$entitlement_filters[ $option ] );
+		if ( $had_filter ) {
+			remove_filter( 'option_' . $option, self::$entitlement_filters[ $option ], 10 );
+		}
+		$raw = get_option( $option, array() );
+		if ( $had_filter ) {
+			add_filter( 'option_' . $option, self::$entitlement_filters[ $option ], 10, 1 );
+		}
+		return $raw;
+	}
+
+	public static function storedValue( string $field_name ) {
+		if ( preg_match( '/^([a-z0-9_]+)\[([a-z0-9_]+)\]$/', $field_name, $m ) !== 1 ) {
+			return null;
+		}
+		$raw = self::rawOptionValue( $m[1] );
+		if ( is_array( $raw ) && array_key_exists( $m[2], $raw ) ) {
+			return $raw[ $m[2] ];
+		}
+		return null;
+	}
+
+	public static function isGatedField( string $field_name ): string {
+		if ( preg_match( '/^([a-z0-9_]+)\[([a-z0-9_]+)\]$/', $field_name, $m ) !== 1 ) {
+			return '';
+		}
+		$block = self::freemiumBlockForOption( $m[1] );
+		if ( $block === null ) {
+			return '';
+		}
+		$key = $m[2];
+		if ( ! in_array( $key, $block['pro_options'], true ) ) {
+			return '';
+		}
+		$tier = $block['pro_tiers'][ $key ] ?? $block['tier'];
+		if ( self::licenseAllows( $tier ) ) {
+			return '';
+		}
+		return $tier;
+	}
+
+	public static function gatedTierLabel( string $tier ): string {
+		if ( $tier === BotBlockerPro::TIER_ULTIMATE ) {
+			return 'ULTIMATE';
+		}
+		if ( $tier === BotBlockerPro::TIER_PREMIUM || $tier === BotBlockerPro::TIER_PRO ) {
+			return 'PRO';
+		}
+		return '';
+	}
+
+	public static function sweepLicensedAddons(): void {
+		$state  = self::lapseLicenseState();
+		$marker = BotBlockerMultisite::getOption( BotBlockerPro::LICENSE_LAPSE_OPTION, null );
+		if ( null !== $marker ) {
+			// A marker read back from the DB in a later request may arrive as a string.
+			$marker = (int) $marker;
+		}
+		if ( $marker === $state ) {
+			return;
+		}
+		$addons = self::scanAll();
+		$active = self::getActive();
+		if ( ! BotBlockerMultisite::isAddonsLocalMode() ) {
+			$local_active = (array) BotBlockerMultisite::getOption( 'bbcs_dev_active_addons', array() );
+			$local_locked = array();
+			foreach ( $local_active as $slug ) {
+				$slug = sanitize_key( $slug );
+				$addon = self::parseManifest( BotBlockerMultisite::getPluginAddonsDir() . $slug, $slug );
+				if ( empty( $addon['valid'] ) || self::licenseBlockAllows( $addon['license'] ) ) {
+					continue;
+				}
+				$local_locked[] = $slug;
+				if ( ! in_array( $slug, $active, true ) || empty( $addons[ $slug ]['valid'] ) ) {
+					$addons[ $slug ] = $addon;
+				}
+				$active[] = $slug;
+			}
+			if ( ! empty( $local_locked ) ) {
+				BotBlockerMultisite::updateOption( 'bbcs_dev_active_addons', array_values( array_diff( $local_active, $local_locked ) ) );
+			}
+		}
+		$residual = array();
+		foreach ( array_unique( $active ) as $slug ) {
+			$addon = array();
+			if ( isset( $addons[ $slug ] ) ) {
+				$addon = $addons[ $slug ];
+			}
+			if ( empty( $addon['valid'] ) || self::licenseBlockAllows( $addon['license'] ) ) {
+				continue;
+			}
+			$name = $slug;
+			if ( isset( $addon['name'] ) && $addon['name'] !== '' ) {
+				$name = (string) $addon['name'];
+			}
+			try {
+				self::loadCore( $addon );
+				self::includeLifecycleFile( $addon );
+				self::setActive( array_values( array_diff( self::getActive(), array( $slug ) ) ) );
+				self::dispatchLifecycle( $slug, 'deactivate', $addon );
+			} catch ( \Throwable $e ) {
+				if ( in_array( $slug, self::getActive(), true ) ) {
+					self::deactivateAddon( $slug );
+				} else {
+					self::removeLeftovers( $slug );
+				}
+				if ( class_exists( 'BotBlockerAlerts' ) ) {
+					BotBlockerAlerts::setAddonFailed(
+						array(
+							array(
+								'name'  => $name,
+								'error' => self::FAIL_LIFECYCLE_THROW,
+							),
+						)
+					);
+				}
+				continue;
+			}
+			$mu_target = '';
+			if ( isset( $addon['gateway']['mu_plugin']['target_filename'] ) ) {
+				$mu_target = (string) $addon['gateway']['mu_plugin']['target_filename'];
+			}
+			if ( $mu_target !== '' && defined( 'WPMU_PLUGIN_DIR' ) && file_exists( trailingslashit( WPMU_PLUGIN_DIR ) . $mu_target ) ) {
+				$residual[] = $name;
+				continue;
+			}
+			if ( $slug === 'bbcs-early-init' && is_callable( array( 'BBCS_Early_Init_Plugin', 'status' ) )
+				&& BBCS_Early_Init_Plugin::status()->wpconfig_synced ) {
+				$residual[] = $name;
+				continue;
+			}
+			foreach ( $addon['leftovers'] ?? array() as $entry ) {
+				if ( self::findOwnedLeftover( $entry ) !== '' ) {
+					$residual[] = $name;
+					break;
+				}
+			}
+		}
+		if ( ! empty( $residual ) && class_exists( 'BotBlockerAlerts' ) ) {
+			BotBlockerAlerts::setCustom( self::LICENSE_LAPSE_ALERT, self::lapseCleanupAlert( $residual ) );
+		}
+		BotBlockerMultisite::updateOption( BotBlockerPro::LICENSE_LAPSE_OPTION, $state );
+	}
+
+	// The marker stores the effective add-on tier of the last sweep.
+	private static function lapseLicenseState(): int {
+		if ( ! self::licenseAllows( BotBlockerPro::TIER_PREMIUM ) ) {
+			return 0;
+		}
+		if ( BotBlockerMultisite::isAddonsLocalMode() ) {
+			return BotBlockerPro::tierRank( BotBlockerPro::TIER_ULTIMATE );
+		}
+		$tier = BotBlockerPro::getTier();
+		if ( ! BotBlockerPro::isValidTier( $tier ) ) {
+			$tier = BotBlockerPro::TIER_PREMIUM;
+		}
+		return BotBlockerPro::tierRank( $tier );
+	}
+
+	public static function lapseCleanupAlert( array $names ): array {
+		$link = '';
+		if ( method_exists( 'BotBlockerMultisite', 'getAdminPageUrl' ) ) {
+			$link = BotBlockerMultisite::getAdminPageUrl( 'bbcs_addons' );
+		}
+		return array(
+			'type'      => 'addon_lapse_cleanup',
+			'icon'      => 'fas fa-lock bg-warning text-light',
+			'title'     => BotBlockerAlerts::t( 'Add-on Cleanup Incomplete' ),
+			'message'   => sprintf(
+				/* translators: %s: comma-separated list of add-on names. */
+				BotBlockerAlerts::t( 'The paid add-ons %s were switched off after the license lapsed, but their cleanup could not finish. The add-ons stay off; fix the file permissions or remove the listed files manually.' ),
+				implode( ', ', $names )
+			),
+			'link'      => $link,
+			'link_text' => BotBlockerAlerts::t( 'View Add-ons' ),
+		);
 	}
 
 	private static function ensureCopyFilesystem(): bool {
@@ -2201,3 +2864,7 @@ class BotBlockerAddons {
 		}
 	}
 }
+
+// The lapse sweep is idempotent and marker-gated; admin visits and the expiry event are its cheap triggers.
+add_action( 'admin_init', array( 'BotBlockerAddons', 'sweepLicensedAddons' ) );
+add_action( BotBlockerPro::EXPIRY_HOOK, array( 'BotBlockerAddons', 'sweepLicensedAddons' ) );

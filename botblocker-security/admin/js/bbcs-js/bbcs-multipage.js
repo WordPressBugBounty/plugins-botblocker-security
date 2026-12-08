@@ -127,6 +127,50 @@ jQuery(function ($) {
     return $t.hasClass('is-on') ? 1 : 0;
   }
 
+  function saveVisitorCacheToggle($toggle, data, value) {
+    var $toggles = $('.bbcs-toggle[data-action="bbcs_toggle_redis_and_memcached"]');
+    var $available = $toggles.filter(':enabled');
+    var previous = {};
+    var setting = $toggle.attr('data-setting');
+
+    $toggles.each(function () {
+      var $item = $(this);
+      var flag = $item.attr('data-setting');
+      previous[flag] = getRailToggleValue($item);
+      data[flag] = flag === setting ? value : 0;
+      setToggleState($item, false);
+    });
+    $available.prop('disabled', true);
+
+    $.ajax({
+      url: (typeof botblockerData !== 'undefined') ? botblockerData.ajaxurl : ajaxurl,
+      type: 'POST',
+      data: data
+    }).done(function (response) {
+      var state = response.data && response.data.final_state;
+      applyState(state || previous);
+      if (state) {
+        $available.closest('.bbcs-statline').find('.bbcs-pill--amber').remove();
+      }
+      if (!response.success && response.data && response.data.message) {
+        bbcsToast('warning', response.data.message);
+      }
+    }).fail(function () {
+      applyState(previous);
+    }).always(function () {
+      $available.prop('disabled', false);
+    });
+
+    function applyState(state) {
+      $available.each(function () {
+        var $item = $(this);
+        var on = Number(state[$item.attr('data-setting')]) === 1;
+        setToggleState($item, on);
+        $item.attr('data-value', on ? 1 : 0);
+      });
+    }
+  }
+
   $doc.on('click', '.bbcs-toggle', function (e) {
     e.stopPropagation();
     var $t = $(this);
@@ -247,21 +291,8 @@ jQuery(function ($) {
         });
       }
     } else if (action === 'bbcs_toggle_redis_and_memcached') {
-      // Redis and Memcached are mutually exclusive.
-      // Read the OTHER toggle's current state from the DOM.
-      var otherSetting = setting === 'redis_enable' ? 'memcached_enable' : 'redis_enable';
-      var $other = $('.bbcs-toggle[data-action="bbcs_toggle_redis_and_memcached"][data-setting="' + otherSetting + '"]');
-
-      data.redis_enable    = setting === 'redis_enable' ? newVal : 0;
-      data.memcached_enable = setting === 'memcached_enable' ? newVal : 0;
-
-      // Optimistically toggle both.
-      setToggleState($t, newVal === 1);
-      setToggleState($other, false);
-
-      // Also update data-value attributes.
-      $t.attr('data-value', newVal);
-      $other.attr('data-value', 0);
+      saveVisitorCacheToggle($t, data, newVal);
+      return;
     } else if (action === 'bbcs_switch_ptr_cache_in_db') {
       data.ptr_cache_in_db = newVal;
       setToggleState($t, newVal === 1);
@@ -298,10 +329,6 @@ jQuery(function ($) {
         if (!resp.success) {
           // Revert on failure.
           setToggleState($t, newVal === 0);
-          if (action === 'bbcs_toggle_redis_and_memcached') {
-            var $other2 = $('.bbcs-toggle[data-action="bbcs_toggle_redis_and_memcached"][data-setting="' + otherSetting + '"]');
-            setToggleState($other2, $other2.attr('data-value') === '1');
-          }
           if (resp.data && resp.data.message) bbcsToast('error', resp.data.message);
         } else if (action === 'bbcs_toggle_early_phase_in_db' && setting !== 'disable' && resp.data && resp.data.final_state) {
           // Sync both toggles from the server's authoritative dedup'd state.
@@ -333,10 +360,6 @@ jQuery(function ($) {
         $pair.prop('disabled', pairWasDisabled);
         // Revert on network error.
         setToggleState($t, newVal === 0);
-        if (action === 'bbcs_toggle_redis_and_memcached') {
-          var $other3 = $('.bbcs-toggle[data-action="bbcs_toggle_redis_and_memcached"][data-setting="' + otherSetting + '"]');
-          setToggleState($other3, $other3.attr('data-value') === '1');
-        }
       }
     });
   });

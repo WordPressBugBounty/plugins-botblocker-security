@@ -912,7 +912,11 @@ trait BotBlockerVisitorTrait {
 			$this->redirect_to_denied( 51, 'IPv6 connect' );
 			return true;
 		}
-		if ( $this->settings->block_empty_lang && BotBlockerCheck::isEmptyLanguage( $this->accept_lang, $this->lang ) === false ) {
+		if (
+			$this->settings->block_empty_lang &&
+			empty( $this->settings->bbcs_allow_empty_accept_lang ) &&
+			BotBlockerCheck::isEmptyLanguage( $this->accept_lang, $this->lang ) === false
+		) {
 			$this->redirect_to_denied( 52, 'Empty language' );
 			return true;
 		}

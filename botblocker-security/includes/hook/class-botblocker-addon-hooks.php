@@ -218,6 +218,12 @@ class BotBlockerAddonHooks {
 			wp_safe_redirect( BotBlockerMultisite::getAdminPageUrl( 'bbcs_addons' ) );
 			exit;
 		}
+		if ( ! in_array( $slug, $active, true ) && ! BotBlockerAddons::canActivate( $slug ) ) {
+			// Refusal without lifecycle: the active option is not written.
+			BBCS_Toastify::flash_addon_error( 'pro_required' );
+			wp_safe_redirect( BotBlockerMultisite::getAdminPageUrl( 'bbcs_addons' ) );
+			exit;
+		}
 		$was_active = in_array( $slug, $active, true );
 
 		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
@@ -324,11 +330,6 @@ class BotBlockerAddonHooks {
 			wp_safe_redirect( $redir );
 			exit;
 		}
-		if ( ! BotBlockerPro::isActive() ) {
-			BBCS_Toastify::flash_addon_error( 'pro_required' );
-			wp_safe_redirect( $redir );
-			exit;
-		}
 		if ( ! BotBlockerAddonFiles::isAllowedAddonUrl( $url ) ) {
 			BBCS_Toastify::flash_addon_error( 'url_not_allowed' );
 			wp_safe_redirect( $redir );
@@ -336,6 +337,11 @@ class BotBlockerAddonHooks {
 		}
 		if ( ! empty( $requires_core ) && version_compare( BOTBLOCKER_VERSION, $requires_core, '<' ) ) {
 			BBCS_Toastify::flash_addon_error( 'requires_core', $requires_core );
+			wp_safe_redirect( $redir );
+			exit;
+		}
+		if ( ! BotBlockerAddons::canInstall( $slug ) ) {
+			BBCS_Toastify::flash_addon_error( 'pro_required' );
 			wp_safe_redirect( $redir );
 			exit;
 		}
@@ -564,28 +570,117 @@ class BotBlockerAddonHooks {
 			wp_die( esc_html__( 'Nonce verification failed.', 'botblocker-security' ) );
 		}
 		self::denyWhenLocalMode();
+		$redir = BotBlockerMultisite::getAdminPageUrl( 'bbcs_addons' );
+		if ( isset( $_POST['bbcs_reinstall_all'] ) && sanitize_text_field( wp_unslash( $_POST['bbcs_reinstall_all'] ) ) === '1' ) {
+			$results = self::reinstallAll();
+			self::flashReinstallResults( $results );
+			wp_safe_redirect( $redir );
+			exit;
+		}
 		$slug          = isset( $_POST['slug'] ) ? sanitize_key( wp_unslash( $_POST['slug'] ) ) : '';
 		$url           = isset( $_POST['url'] ) ? esc_url_raw( wp_unslash( $_POST['url'] ) ) : '';
 		$requires_core = isset( $_POST['requires_core'] ) ? sanitize_text_field( wp_unslash( $_POST['requires_core'] ) ) : '';
-		$redir         = BotBlockerMultisite::getAdminPageUrl( 'bbcs_addons' );
 		if ( $slug === '' || $url === '' ) {
 			wp_safe_redirect( esc_url_raw( $redir ) );
 			exit;
 		}
-		if ( ! BotBlockerPro::isActive() ) {
-			BBCS_Toastify::flash_addon_error( 'pro_required' );
-			wp_safe_redirect( $redir );
-			exit;
+
+		$installed = self::updatePackage( $slug, $url, $requires_core );
+		if ( is_wp_error( $installed ) ) {
+			$code   = (string) $installed->get_error_code();
+			$detail = null;
+			if ( $code === 'requires_core' ) {
+				$detail = $installed->get_error_message();
+			}
+			BBCS_Toastify::flash_addon_error( $code, $detail );
+		} elseif ( $installed !== '' ) {
+			/* translators: %s: required BotBlocker version */
+			BBCS_Toastify::flash( sprintf( __( 'Add-on was updated but will be switched off - it requires BotBlocker %s or higher. Please update the plugin first.', 'botblocker-security' ), $installed ), BBCS_Toastify::TYPE_WARNING, BBCS_Toastify::PAGE_ADDONS );
+		} else {
+			BBCS_Toastify::flash( __( 'Add-on updated successfully.', 'botblocker-security' ), BBCS_Toastify::TYPE_SUCCESS, BBCS_Toastify::PAGE_ADDONS );
 		}
+		wp_safe_redirect( $redir );
+		exit;
+	}
+
+	private static function reinstallAll(): array {
+		$market = BotBlockerAddonsMarket::load( true );
+		$feed   = array();
+		foreach ( $market as $item ) {
+			$feed[ BotBlockerAddonsMarket::itemSlug( $item ) ] = $item;
+		}
+		$ctx     = BotBlockerAddonsMarket::buildContext( BotBlockerAddons::scanAll(), BotBlockerAddons::getActive(), $market, false );
+		$results = array();
+		foreach ( $ctx->addons as $slug => $addon ) {
+			if ( ! BotBlockerAddonsMarket::needsReinstall( $addon ) ) {
+				continue;
+			}
+			$type = BBCS_Toastify::TYPE_WARNING;
+			$item = $feed[ $slug ] ?? array();
+			$license = BotBlockerAddons::normalizeLicense( $item, $slug );
+			if ( empty( $item['url'] ) ) {
+				$message = __( 'Skipped: unavailable in the current channel.', 'botblocker-security' );
+			} elseif ( $license === null ) {
+				$message = __( 'Skipped: the catalog license is invalid.', 'botblocker-security' );
+			} else {
+				$requires_core = (string) ( $item['requires_core'] ?? '' );
+				$result = self::updatePackage( $slug, $item['url'], $requires_core, $license );
+				if ( is_wp_error( $result ) ) {
+					$code = (string) $result->get_error_code();
+					if ( $code === 'pro_required' ) {
+						$message = __( 'Skipped: requires an active BotBlocker PRO license of the matching tier.', 'botblocker-security' );
+					} else {
+						$detail = null;
+						if ( $code === 'requires_core' ) {
+							$detail = $result->get_error_message();
+						}
+						$message = BBCS_Toastify::addon_error_message( $code, $detail );
+					}
+				} elseif ( $result !== '' ) {
+					/* translators: %s: required BotBlocker version */
+					$message = sprintf( __( 'Reinstalled. Requires BotBlocker %s and will be switched off.', 'botblocker-security' ), $result );
+				} else {
+					$message = __( 'Reinstalled.', 'botblocker-security' );
+					$type    = BBCS_Toastify::TYPE_SUCCESS;
+				}
+			}
+			$name = $slug;
+			if ( ! empty( $addon['name'] ) ) {
+				$name = $addon['name'];
+			}
+			$results[ $slug ] = array( $name, $message, $type );
+		}
+		return $results;
+	}
+
+	private static function flashReinstallResults( array $results ): void {
+		$done = array();
+		foreach ( $results as $result ) {
+			if ( $result[2] === BBCS_Toastify::TYPE_SUCCESS ) {
+				$done[] = $result[0];
+			}
+		}
+		if ( ! empty( $done ) ) {
+			/* translators: %s: comma-separated list of reinstalled add-ons */
+			BBCS_Toastify::flash( sprintf( __( 'Reinstalled: %s.', 'botblocker-security' ), implode( ', ', $done ) ), BBCS_Toastify::TYPE_SUCCESS, BBCS_Toastify::PAGE_ADDONS );
+		}
+		foreach ( $results as $result ) {
+			if ( $result[2] !== BBCS_Toastify::TYPE_SUCCESS ) {
+				/* translators: 1: add-on name, 2: reinstall result */
+				BBCS_Toastify::flash( sprintf( __( '%1$s: %2$s', 'botblocker-security' ), $result[0], $result[1] ), $result[2], BBCS_Toastify::PAGE_ADDONS );
+			}
+		}
+	}
+
+	private static function updatePackage( string $slug, string $url, string $requires_core, ?array $feed_license = null ) {
 		if ( ! BotBlockerAddonFiles::isAllowedAddonUrl( $url ) ) {
-			BBCS_Toastify::flash_addon_error( 'url_not_allowed' );
-			wp_safe_redirect( $redir );
-			exit;
+			return new WP_Error( 'url_not_allowed' );
 		}
 		if ( ! empty( $requires_core ) && version_compare( BOTBLOCKER_VERSION, $requires_core, '<' ) ) {
-			BBCS_Toastify::flash_addon_error( 'requires_core', $requires_core );
-			wp_safe_redirect( $redir );
-			exit;
+			return new WP_Error( 'requires_core', $requires_core );
+		}
+		if ( ! BotBlockerAddons::canInstall( $slug ) || ! BotBlockerAddons::licenseBlockAllows( $feed_license ) ) {
+			return new WP_Error( 'pro_required' );
 		}
 		if ( ! function_exists( 'download_url' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -594,9 +689,7 @@ class BotBlockerAddonHooks {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 		if ( ! WP_Filesystem() ) {
-			BBCS_Toastify::flash_addon_error( 'fs_unavailable' );
-			wp_safe_redirect( $redir );
-			exit;
+			return new WP_Error( 'fs_unavailable' );
 		}
 
 		$tmp = download_url( $url );
@@ -616,9 +709,7 @@ class BotBlockerAddonHooks {
 					),
 				)
 			);
-			BBCS_Toastify::flash_addon_error( 'download' );
-			wp_safe_redirect( $redir );
-			exit;
+			return new WP_Error( 'download' );
 		}
 
 		try {
@@ -645,9 +736,7 @@ class BotBlockerAddonHooks {
 			);
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- a fatal add-on must always be recorded
 			error_log( '[BBCS] [Addons] handleUpdate: add-on "' . $slug . '" threw and was switched off: ' . $e->getMessage() );
-			BBCS_Toastify::flash_addon_error( 'download' );
-			wp_safe_redirect( $redir );
-			exit;
+			return new WP_Error( 'download' );
 		}
 		if ( file_exists( $tmp ) ) {
 			wp_delete_file( $tmp );
@@ -668,9 +757,7 @@ class BotBlockerAddonHooks {
 					),
 				)
 			);
-			BBCS_Toastify::flash_addon_error( $installed->get_error_code() );
-			wp_safe_redirect( $redir );
-			exit;
+			return $installed;
 		}
 
 		$requires_core_after_update = '';
@@ -688,14 +775,7 @@ class BotBlockerAddonHooks {
 			error_log( '[BBCS DEBUG] [Addons] Update: slug=' . $slug . ' status=success' );
 		}
 
-		if ( $requires_core_after_update !== '' ) {
-			/* translators: %s: required BotBlocker version */
-			BBCS_Toastify::flash( sprintf( __( 'Add-on was updated but will be switched off - it requires BotBlocker %s or higher. Please update the plugin first.', 'botblocker-security' ), $requires_core_after_update ), BBCS_Toastify::TYPE_WARNING, BBCS_Toastify::PAGE_ADDONS );
-		} else {
-			BBCS_Toastify::flash( __( 'Add-on updated successfully.', 'botblocker-security' ), BBCS_Toastify::TYPE_SUCCESS, BBCS_Toastify::PAGE_ADDONS );
-		}
-		wp_safe_redirect( $redir );
-		exit;
+		return $requires_core_after_update;
 	}
 
 	public static function flushMarketCache(): void {

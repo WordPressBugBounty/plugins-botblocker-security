@@ -8,7 +8,7 @@ return static function ( Botblocker_SetupWizard_ViewModel $d ): void { ?>
 		<h2 class="bbcs-wiztitle"><?php esc_html_e( 'Performance optimization', 'botblocker-security' ); ?></h2>
 		<p class="bbcs-wizsub"><?php esc_html_e( 'Caching for faster security checks', 'botblocker-security' ); ?></p>
 
-		<div class="bbcs-wizcards">
+		<div class="bbcs-wizcards bbcs-wizcards--four">
 			<div class="bbcs-wizcard" data-cache="redis">
 				<span class="bbcs-cache-status" style="position:absolute;top:8px;inset-inline-end:8px;font-size:var(--bbcs-fs-sm);color:var(--bbcs-tx3);display:flex;align-items:center;gap:4px"><svg class="bbcs-ico bbcs-ico--sm bbcs-ico--spinner"><use href="#bbcs-i-refresh"></use></svg></span>
 				<div class="bbcs-wizcard-ic"><svg class="bbcs-ico"><use href="#bbcs-i-bolt"></use></svg></div>
@@ -30,6 +30,18 @@ return static function ( Botblocker_SetupWizard_ViewModel $d ): void { ?>
 					<li><?php esc_html_e( 'Simple and reliable', 'botblocker-security' ); ?></li>
 					<li><?php esc_html_e( 'Low resource consumption', 'botblocker-security' ); ?></li>
 					<li><?php esc_html_e( 'Easy scaling', 'botblocker-security' ); ?></li>
+				</ul>
+			</div>
+
+			<div class="bbcs-wizcard" data-cache="apcu">
+				<span class="bbcs-cache-status" style="position:absolute;top:8px;inset-inline-end:8px;font-size:var(--bbcs-fs-sm);color:var(--bbcs-tx3);display:flex;align-items:center;gap:4px"><svg class="bbcs-ico bbcs-ico--sm bbcs-ico--spinner"><use href="#bbcs-i-refresh"></use></svg></span>
+				<div class="bbcs-wizcard-ic"><svg class="bbcs-ico"><use href="#bbcs-i-bolt"></use></svg></div>
+				<div class="bbcs-wizcard-title">APCu</div>
+				<div class="bbcs-wizcard-sub"><?php esc_html_e( 'In-memory cache on this PHP server.', 'botblocker-security' ); ?></div>
+				<ul class="bbcs-wizcard-feats">
+					<li><?php esc_html_e( 'No separate service', 'botblocker-security' ); ?></li>
+					<li><?php esc_html_e( 'Built into PHP', 'botblocker-security' ); ?></li>
+					<li><?php esc_html_e( 'Best for single-server sites', 'botblocker-security' ); ?></li>
 				</ul>
 			</div>
 

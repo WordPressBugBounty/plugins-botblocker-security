@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use BotBlocker\Component\Base;
 
 return static function ( Botblocker_IntegrationsViewModel $data, bool $isActive ): void {
-	$apcu_available = $data->has_apcu_ext;
+	$apcu_available = $data->has_apcu_ext && $data->is_apcu_enabled;
 ?>
 	<div role="tabpanel" class="bbcs-tabpanel bbcs-protect-layout" data-tabpanel="apcu"<?php echo $isActive ? '' : ' hidden' ?>>
 		<div class="bbcs-infocol">
@@ -17,10 +17,15 @@ return static function ( Botblocker_IntegrationsViewModel $data, bool $isActive 
 			<div class="bbcs-infocol-body">
 				<div class="bbcs-infocol-desc"><?php esc_html_e( 'APCu provides in-process shared memory caching for security counters and visitor data, with no disk I/O and no network connection.', 'botblocker-security' ); ?></div>
 				<div class="bbcs-infocol-desc"><?php esc_html_e( 'Configure the APCu key prefix for isolation from other applications sharing the same server memory.', 'botblocker-security' ); ?></div>
-<?php if ( ! $apcu_available ) : ?>
+<?php if ( ! $data->has_apcu_ext ) : ?>
 				<div class="bbcs-infocol-note bbcs-infocol-note--warn">
 					<strong><?php esc_html_e( 'PHP extension not installed', 'botblocker-security' ); ?>:</strong>
 					<?php esc_html_e( 'The apcu PHP extension is required to use this cache. Install it via your hosting control panel or contact your host.', 'botblocker-security' ); ?>
+				</div>
+<?php elseif ( ! $apcu_available ) : ?>
+				<div class="bbcs-infocol-note bbcs-infocol-note--warn">
+					<strong><?php esc_html_e( 'APCu is turned off', 'botblocker-security' ); ?>:</strong>
+					<?php esc_html_e( 'The apcu PHP extension is installed but disabled. Set apc.enabled=1 in your PHP configuration or ask your host to enable it.', 'botblocker-security' ); ?>
 				</div>
 <?php endif; ?>
 				<div class="bbcs-infocol-note bbcs-infocol-note--warn">

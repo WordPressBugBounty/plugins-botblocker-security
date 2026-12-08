@@ -238,11 +238,11 @@ final class BBCS_Toastify
 		return $toasts;
 	}
 
-	private static function addon_error_message( string $code, ?string $detail = null ): string {
+	public static function addon_error_message( string $code, ?string $detail = null ): string {
 		$map = array(
 			'invalid'              => __( 'The add-on is invalid or broken.', 'botblocker-security' ),
 			'install_args'         => __( 'Installation arguments are missing.', 'botblocker-security' ),
-			'pro_required'         => __( 'Official BotBlocker add-ons require BotBlocker PRO.', 'botblocker-security' ),
+			'pro_required'         => __( 'This add-on requires an active BotBlocker PRO license of the matching tier.', 'botblocker-security' ),
 			'url_not_allowed'      => __( 'The add-on download URL is not allowed.', 'botblocker-security' ),
 			'upload_missing'       => __( 'Choose an add-on ZIP package first.', 'botblocker-security' ),
 			'upload_failed'        => __( 'The add-on upload failed.', 'botblocker-security' ),
@@ -259,6 +259,7 @@ final class BBCS_Toastify
 			'package_slug'         => __( 'The package root folder must be a valid slug.', 'botblocker-security' ),
 			'package_invalid'      => __( 'The package does not match the BotBlocker add-on contract.', 'botblocker-security' ),
 			'manifest_missing'     => __( 'Add-on package must include bbcs-addon.json.', 'botblocker-security' ),
+			'manifest_invalid_json' => __( 'bbcs-addon.json contains invalid JSON.', 'botblocker-security' ),
 			'slug_mismatch'        => __( 'The package slug does not match the requested add-on.', 'botblocker-security' ),
 			'requires_php'         => __( 'This add-on requires a newer PHP version.', 'botblocker-security' ),
 			'redeploy_failed'      => __( 'Activation refused: the add-on runtime copy is outdated and could not be refreshed automatically. Check uploads write permissions and try again.', 'botblocker-security' ),

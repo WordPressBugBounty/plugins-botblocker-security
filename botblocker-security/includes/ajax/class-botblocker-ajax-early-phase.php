@@ -48,12 +48,8 @@ class BotBlockerAjaxEarlyPhase {
 
 		global $wpdb;
 
-		if ( $setting_key === 'early_init_enable' && $setting_value === 1 ) {
-			$cloud_api_active   = ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive() );
-			$early_addon_active = class_exists( 'BotBlockerAddons' ) && BotBlockerAddons::isActive( 'bbcs-early-init' );
-			if ( ! $early_addon_active || ! $cloud_api_active ) {
-				wp_send_json_error( array( 'message' => __( 'Early Init requires Cloud API and the Early Init addon to be enabled.', 'botblocker-security' ) ) );
-			}
+		if ( $setting_key === 'early_init_enable' && $setting_value !== 0 && ! BotBlockerAddons::canEnableEarlyInit() ) {
+			wp_send_json_error( array( 'message' => __( 'Early Init requires Cloud API and the Early Init addon to be enabled.', 'botblocker-security' ) ) );
 		}
 
 		$fs_error       = null;

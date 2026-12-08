@@ -6,100 +6,43 @@ if ( ! defined( 'ABSPATH' ) ) {
 class BotBlockerAjaxCache {
 
 	public static function handleToggleRedisMemcached(): void {
-		$bbcs_action = 'cache_toggle_redis_memcached';
-		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-			error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' called' );
-		}
 		check_ajax_referer( 'botblocker_nonce', 'nonce' );
-		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-			error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' nonce check passed' );
-		}
 		if ( ! current_user_can( BotBlockerMultisite::canManage() ) ) {
-			if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-				error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' cap check FAILED' );
-			}
-			wp_send_json_error( array( 'message' => __( 'Unauthorized.', 'botblocker-security' ) ) ); }
-		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-			error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' cap check passed' );
+			wp_send_json_error( array( 'message' => __( 'Unauthorized.', 'botblocker-security' ) ) );
 		}
 
-		global $wpdb;
-
-		if ( ! isset( $_POST['redis_enable'] ) || ! isset( $_POST['memcached_enable'] ) ) {
-			if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-				error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' missing POST params' );
-			}
+		if ( ! isset( $_POST['redis_enable'], $_POST['memcached_enable'] ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid request.', 'botblocker-security' ) ) );
 		}
 
-		$redis_enable     = intval( wp_unslash( $_POST['redis_enable'] ) );
-		$memcached_enable = intval( wp_unslash( $_POST['memcached_enable'] ) );
-		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-			error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' redis_enable=' . $redis_enable . ' memcached_enable=' . $memcached_enable );
+		$requested = array();
+		foreach ( BotBlockerCache::BACKEND_FLAGS as $flag ) {
+			if ( isset( $_POST[ $flag ] ) ) {
+				if ( ! is_string( $_POST[ $flag ] ) ) {
+					wp_send_json_error( array( 'message' => __( 'Invalid request.', 'botblocker-security' ) ) );
+				}
+				$requested[ $flag ] = (int) sanitize_text_field( wp_unslash( $_POST[ $flag ] ) );
+			}
 		}
 
-		// Truth-toggle: an enable is persisted only when the backend answers a
-		// real connection probe; the two backends stay mutually exclusive.
-		if ( $redis_enable === 1 ) {
-			$probe = BotBlockerCache::testRedisConnection();
-			if ( ! $probe['ok'] ) {
-				if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-					error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' redis probe failed: ' . (string) $probe['error'] );
-				}
-				wp_send_json_error(
-					array(
-						'message' => __( 'Redis backend is not reachable.', 'botblocker-security' ),
-						'error'   => (string) $probe['error'],
-					)
-				);
-			}
-			$memcached_enable = 0;
-		} elseif ( $memcached_enable === 1 ) {
-			$probe = BotBlockerCache::testMemcachedConnection();
-			if ( ! $probe['ok'] ) {
-				if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-					error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' memcached probe failed: ' . (string) $probe['error'] );
-				}
-				wp_send_json_error(
-					array(
-						'message' => __( 'Memcached backend is not reachable.', 'botblocker-security' ),
-						'error'   => (string) $probe['error'],
-					)
-				);
-			}
-			$redis_enable = 0;
-		}
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->update( $wpdb->bbcs_settings, array( 'value' => $redis_enable ), array( 'key' => 'redis_enable' ) );
-		$wpdb->update( $wpdb->bbcs_settings, array( 'value' => $memcached_enable ), array( 'key' => 'memcached_enable' ) );
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-
-		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-			error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' DB updates done' );
+		$selection = BotBlockerCache::applyBackendSelection( $requested );
+		if ( ! $selection['saved'] ) {
+			wp_send_json_error( array( 'message' => $selection['warning'] ) );
 		}
 
 		BotBlockerFileRenderer::generateSettingsFile();
-		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-			error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' settings file generated' );
-		}
 		BotBlockerCache::flush();
-		if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
-			error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' cache flushed, sending success' );
+		BotBlockerCache::resetHealthTransients();
+
+		$response = array( 'final_state' => $selection['backends'] );
+		if ( $selection['warning'] !== '' ) {
+			$response['message'] = $selection['warning'];
+			$response['error']   = $selection['error'];
+			wp_send_json_error( $response );
 		}
 
-		wp_send_json_success( array( 'message' => __( 'Success!', 'botblocker-security' ) ) );
+		$response['message'] = __( 'Success!', 'botblocker-security' );
+		wp_send_json_success( $response );
 	}
 
 	public static function handleSwitchPtrCacheInDb(): void {

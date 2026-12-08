@@ -684,33 +684,19 @@
 	}
 
 	function checkCacheAvailability() {
-		var redisCard = $('.bbcs-wizcard[data-cache="redis"]');
-		var memcachedCard = $('.bbcs-wizcard[data-cache="memcached"]');
-		// Lock both while checking
-		[redisCard, memcachedCard].forEach(function (card) {
-			if (card) { card.style.opacity = '0.5'; card.style.pointerEvents = 'none'; }
+		var cards = $$('.bbcs-wizcard[data-cache]:not([data-cache="none"])');
+		cards.forEach(function (card) {
+			card.style.opacity = '0.5';
+			card.style.pointerEvents = 'none';
 		});
 		ajax({
 			action: 'bbcs_wizard_check_cache',
 			nonce: bbcsSetWizVars.nonce
 		}).then(function (r) {
-			if (!r.success) {
-				// On error, unlock both and show red X
-				[redisCard, memcachedCard].forEach(function (card) {
-					if (!card) return;
-					card.style.opacity = '0.5';
-					card.style.pointerEvents = 'none';
-					var status = card.querySelector('.bbcs-cache-status');
-					if (status) status.innerHTML = '<svg class="bbcs-ico bbcs-ico--sm bbcs-tx-red"><use href="#bbcs-i-x"></use></svg>';
-				});
-				return;
-			}
-			['redis', 'memcached'].forEach(function (type) {
-				var card = $('.bbcs-wizcard[data-cache="' + type + '"]');
-				if (!card) return;
+			cards.forEach(function (card) {
 				var status = card.querySelector('.bbcs-cache-status');
 				if (!status) return;
-				if (r.data[type]) {
+				if (r.success && r.data[card.getAttribute('data-cache')]) {
 					status.innerHTML = '<svg class="bbcs-ico bbcs-ico--sm bbcs-tx-green"><use href="#bbcs-i-check"></use></svg>';
 					card.style.opacity = '';
 					card.style.pointerEvents = '';

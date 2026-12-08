@@ -25,6 +25,7 @@ class Botblocker_Uninstaller {
 		'bbcs_activation_prevent_redirect',
 		'bbcs_initial_version',
 		'bbcs_active_addons',
+		'bbcs_license_lapse_done',
 		'bbcs_addon_ledger',
 		'bbcs_asn_db_status',
 		'bbcs_llm_sync_status',
@@ -111,6 +112,7 @@ class Botblocker_Uninstaller {
 	public static $network_option_keys = array(
 		'bbcs_network_license_key',
 		'bbcs_network_cloud_api_key',
+		'bbcs_license_expires_at',
 		'bbcs_sites_map_dirty',
 		'botblocker_network_license_key',
 		'botblocker_network_cloud_api_key',

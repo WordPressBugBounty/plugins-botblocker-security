@@ -66,6 +66,9 @@ final class Botblocker_AddonsViewModel {
 	/** @var Botblocker_AddonMarketCardData[] */
 	public $marketplace_available_cards;
 
+	/** @var bool */
+	public $reinstall_needed = false;
+
 	public function __construct() {
 		if ( ! class_exists( 'Botblocker_Admin' ) ) {
 			require_once BOTBLOCKER_DIR . 'admin/class-botblocker-admin.php';
@@ -97,6 +100,9 @@ final class Botblocker_AddonsViewModel {
 		}
 
 		$this->market_lazy      = ! $this->addons_local_mode && ! BotBlockerAddonsMarket::hasCache();
+		if ( $this->market_lazy && in_array( true, array_column( BotBlockerAddons::scanAll(), 'legacy_license' ), true ) ) {
+			$this->market_lazy = false;
+		}
 
 		$ctx                 = BotBlockerAddonsMarket::getContext( $this->market_lazy );
 		$this->active        = $ctx->active;
@@ -119,6 +125,9 @@ final class Botblocker_AddonsViewModel {
 		$this->addons = array();
 		foreach ( $ctx->addons as $slug => $raw ) {
 			$this->addons[ $slug ] = new Botblocker_AddonInstalledItemData( $slug, $raw );
+			if ( BotBlockerAddonsMarket::needsReinstall( $raw ) ) {
+				$this->reinstall_needed = true;
+			}
 		}
 
 		$installed_cards = array();

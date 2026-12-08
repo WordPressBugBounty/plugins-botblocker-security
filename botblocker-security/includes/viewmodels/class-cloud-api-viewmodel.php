@@ -54,6 +54,8 @@ final class Botblocker_CloudApiViewModel {
 	public $pro_features;
 	/** @var Botblocker_ProComparisonRowData[] */
 	public $pro_comparison;
+	/** @var array<int, array{0: string, 1: Botblocker_ProComparisonRowData[]}> */
+	public $addon_comparison;
 
 	public function __construct() {
 		$BBCSA = Botblocker_Admin::getInstance();
@@ -97,6 +99,47 @@ final class Botblocker_CloudApiViewModel {
 				! empty( $row['pro'] )
 			);
 		}
+
+		$this->addon_comparison = $this->buildAddonComparison();
+	}
+
+	// Cached feed only: a remote fetch would block the page render.
+	private function buildAddonComparison(): array {
+		if ( $this->is_cloud_api_active || ! BotBlockerAddonsMarket::hasCache() ) {
+			return array();
+		}
+		$tier_labels = array(
+			BotBlockerPro::TIER_PRO      => __( 'Pro', 'botblocker-security' ),
+			BotBlockerPro::TIER_ULTIMATE => __( 'Ultimate', 'botblocker-security' ),
+		);
+		$pro_rows   = array();
+		$sections   = array();
+		$free_names = array();
+		foreach ( BotBlockerProFeatures::getAddonComparison( BotBlockerAddonsMarket::load() ) as $row ) {
+			if ( ! $row['free'] ) {
+				$pro_rows[] = new Botblocker_ProComparisonRowData( $row['feature'], false, true, $tier_labels[ $row['tier'] ] ?? '' );
+				continue;
+			}
+			if ( empty( $row['pro_options'] ) ) {
+				$free_names[] = $row['feature'];
+				continue;
+			}
+			$rows = array( new Botblocker_ProComparisonRowData( __( 'Basic features', 'botblocker-security' ), true, true ) );
+			foreach ( $row['pro_options'] as $label => $tier ) {
+				$rows[] = new Botblocker_ProComparisonRowData( (string) $label, false, true, $tier_labels[ $tier ] ?? '' );
+			}
+			$sections[] = array( $row['feature'], $rows );
+		}
+		if ( ! empty( $pro_rows ) ) {
+			array_unshift( $sections, array( __( 'PRO add-ons', 'botblocker-security' ), $pro_rows ) );
+		}
+		if ( ! empty( $free_names ) ) {
+			$sections[] = array(
+				__( 'Free add-ons', 'botblocker-security' ),
+				array( new Botblocker_ProComparisonRowData( implode( ', ', $free_names ), true, true ) ),
+			);
+		}
+		return $sections;
 	}
 
 	private function buildProPlans( array $plans ): array {
