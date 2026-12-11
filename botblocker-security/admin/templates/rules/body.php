@@ -40,6 +40,7 @@ return static function (Botblocker_RulesViewModel $data): void {
 		</table>
 	</div>
 	<div role="tabpanel" class="bbcs-tabpanel" data-tabpanel="Paths" id="bbcs_path" hidden>
+		<p class="bbcs-dim"><?php esc_html_e( 'Path rules match anywhere in the request path, ignoring case. A short token such as /admin.php also matches /wp-admin/admin.php, so use the full, specific path.', 'botblocker-security' ); ?></p>
 		<table class="bbcs-table compact bbcs-mb-0" id="botblocker-paths"
 			style="width:100%; font-size: 11px;">
 			<thead>
@@ -226,6 +227,10 @@ return static function (Botblocker_RulesViewModel $data): void {
 				</div>
 				<input type="hidden" id="geoCountrySelect" value="">
 			</div>
+			<div class="bbcs-field">
+				<label class="bbcs-label-input" for="geoCountryExpires"><?php esc_html_e('Expires (optional)', 'botblocker-security'); ?></label>
+				<input type="datetime-local" class="bbcs_text_input_input bbcs-ltr" id="geoCountryExpires" name="expires">
+			</div>
 			<button type="button" class="bbcs-btn bbcs-btn--sm bbcs-btn--pri" id="bbcs_geo_add_country"><svg class="bbcs-ico bbcs-ico--xs">
 					<use href="#bbcs-i-plus"></use>
 				</svg><?php esc_html_e('Add country', 'botblocker-security'); ?></button>
@@ -261,8 +266,8 @@ return static function (Botblocker_RulesViewModel $data): void {
 					<th style="min-width: 50px;"><?php esc_html_e('ID', 'botblocker-security'); ?></th>
 					<th style="min-width: 80px;"><?php esc_html_e('Priority', 'botblocker-security'); ?></th>
 					<th style="min-width: 80px;"><?php esc_html_e('Code', 'botblocker-security'); ?></th>
-					<th style="min-width: 150px;"><?php esc_html_e('Country', 'botblocker-security'); ?></th>
-					<th style="min-width: 80px;"><?php esc_html_e('Rule', 'botblocker-security'); ?></th>
+					<th style="min-width: 100px;"><?php esc_html_e('Country', 'botblocker-security'); ?></th>
+					<th style="min-width: 140px;"><?php esc_html_e('Expires', 'botblocker-security'); ?></th>
 					<th style="min-width: 100px;"><?php esc_html_e('Comment', 'botblocker-security'); ?></th>
 					<th style="min-width: 100px;"><?php esc_html_e('Actions', 'botblocker-security'); ?></th>
 				</tr>

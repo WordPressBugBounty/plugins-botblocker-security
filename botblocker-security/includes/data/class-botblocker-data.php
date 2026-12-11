@@ -19,9 +19,9 @@ class BotBlockerData {
 		if ( ! empty( $wpdb->bbcs_countries ) && $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->bbcs_countries ) ) ) ) {
 			$rows = $wpdb->get_col(
 				$wpdb->prepare(
-					"SELECT `code` FROM `{$wpdb->bbcs_countries}` WHERE `disable` = %d AND `rule` = %s ORDER BY `priority` ASC",
+					"SELECT `code` FROM `{$wpdb->bbcs_countries}` WHERE `disable` = %d AND `expires` > %d ORDER BY `priority` ASC",
 					0,
-					'block'
+					time()
 				)
 			);
 			foreach ( (array) $rows as $code ) {

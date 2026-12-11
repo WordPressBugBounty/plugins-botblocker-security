@@ -113,7 +113,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
 				SettingsGroup::make()
 					->withTitle( __( 'Task Recovery', 'botblocker-security' ) )
 					->withInfo( __( 'The fallback runner checks overdue tasks (>1.5× interval) and recreates missing cron events. Runs automatically every 15 minutes via the WordPress init hook.', 'botblocker-security' ) )
-					->withItems( static function (): void {
+					->withItems( static function () use ( $data ): void {
 						?>
 						<div class="bbcs-togglerow" data-anchor="cron-task-recovery-auto">
 							<div class="bbcs-fill">
@@ -126,8 +126,15 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
 							<div class="bbcs-fill">
 								<div class="bbcs-togglerow-label"><?php esc_html_e( 'Fallback check every 15 minutes', 'botblocker-security' ); ?><?php echo Base::help( '', BotBlockerDocs::url( 'cron-task-recovery-fallback' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML ?></div>
 								<div class="bbcs-togglerow-desc"><?php esc_html_e( 'Checks for missed tasks every 15 minutes via the WordPress', 'botblocker-security' ); ?> <code class="bbcs-mono">init</code> <?php esc_html_e( 'hook. Independent of WP Cron.', 'botblocker-security' ); ?></div>
+								<?php if ( $data->cron_fallback_active ) : ?>
+									<div class="bbcs-togglerow-desc"><?php esc_html_e( 'WP-Cron does not start on this site, so BotBlocker runs overdue tasks itself during site requests. Add a system cron job with the command above so tasks run on time.', 'botblocker-security' ); ?></div>
+								<?php endif; ?>
 							</div>
-							<span class="bbcs-pill bbcs-pill--green bbcs-pill--dot"><?php esc_html_e( 'Active', 'botblocker-security' ); ?></span>
+							<?php if ( $data->cron_fallback_active ) : ?>
+								<span class="bbcs-pill bbcs-pill--amber bbcs-pill--dot"><?php esc_html_e( 'Running tasks itself', 'botblocker-security' ); ?></span>
+							<?php else : ?>
+								<span class="bbcs-pill bbcs-pill--green bbcs-pill--dot"><?php esc_html_e( 'Active', 'botblocker-security' ); ?></span>
+							<?php endif; ?>
 						</div>
 						<?php
 					} )

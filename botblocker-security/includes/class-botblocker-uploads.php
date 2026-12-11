@@ -86,7 +86,7 @@ class BotBlockerUploads {
 		}
 
 		$marker_name    = 'bbcs-owner.txt';
-		$marker_content = 'botblocker|' . ( defined( 'BOTBLOCKER_VERSION' ) ? BOTBLOCKER_VERSION : 'unknown' ) . '|' . "\n";
+		$marker_content = "botblocker\n";
 
 		foreach ( array( $dir, $addons_dir, $data_dir ) as $base ) {
 			BotBlockerWpUtility::write_web_access_deny( $base );

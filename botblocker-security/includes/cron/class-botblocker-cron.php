@@ -14,87 +14,113 @@ class BotBlockerCron
 
 	private const SINGLE_EVENT_MIN_INTERVAL = 300;
 
+	private const KICK_RECHECK = 15 * MINUTE_IN_SECONDS;
+
 	private const TASK_DEFINITIONS = array(
 		'bbcs_daily_task'            => array(
 			'schedule' => 'daily',
 			'interval' => DAY_IN_SECONDS,
 			'label'    => 'Clear History',
+			'weight'   => 'heavy',
 		),
 		'bbcs_hourly_task'           => array(
 			'schedule' => 'hourly',
 			'interval' => HOUR_IN_SECONDS,
 			'label'    => 'Update Statistics',
+			'weight'   => 'heavy',
 		),
 		'bbcs_weekly_task'           => array(
 			'schedule' => 'weekly',
 			'interval' => WEEK_IN_SECONDS,
 			'label'    => 'Weekly Maintenance',
+			'weight'   => 'heavy',
 		),
 		'bbcs_one_time_task'         => array(
 			'schedule' => null,
 			'interval' => 600,
 			'label'    => 'Sync Early Init Data',
+			'weight'   => 'light',
 		),
 		'bbcs_asn_db_freshness_task' => array(
 			'schedule' => 'weekly',
 			'interval' => WEEK_IN_SECONDS,
 			'label'    => 'ASN Database Freshness Check',
+			'weight'   => 'light',
 		),
 		'bbcs_asn_db_download_event' => array(
 			'schedule' => null,
 			'interval' => 300,
 			'label'    => 'ASN Database Download/Update',
+			'weight'   => 'heavy',
 		),
 		'bbcs_rugov_freshness_task'  => array(
 			'schedule' => 'weekly',
 			'interval' => WEEK_IN_SECONDS,
 			'label'    => 'RUGOV Freshness Check',
+			'weight'   => 'light',
 		),
 		'bbcs_rugov_update_event'    => array(
 			'schedule' => null,
 			'interval' => 300,
 			'label'    => 'RUGOV Update',
+			'weight'   => 'heavy',
 		),
 		'bbcs_server_ips_sync_event' => array(
 			'schedule' => 'weekly',
 			'interval' => WEEK_IN_SECONDS,
 			'label'    => 'Server IP Sync',
+			'weight'   => 'heavy',
 		),
 		'bbcs_llm_sync_event'        => array(
 			'schedule' => 'weekly',
 			'interval' => WEEK_IN_SECONDS,
 			'label'    => 'LLM Provider Sync',
+			'weight'   => 'heavy',
 		),
 		'bbcs_tls_fingerprints_sync_event' => array(
 			'schedule' => 'weekly',
 			'interval' => WEEK_IN_SECONDS,
 			'label'    => 'TLS Fingerprint Sync',
+			'weight'   => 'heavy',
 		),
 		'bbcs_summary_backfill'		=> array(
 			'schedule' => null,
 			'interval' => 120,
 			'label'    => 'Daily Summary Backfill',
+			'weight'   => 'heavy',
 		),
 		'bbcs_cleanup_hot_bans'            => array(
 			'schedule' => 'five_minutes',
 			'interval' => 5 * MINUTE_IN_SECONDS,
 			'label'    => 'Cleanup Hot Bans',
+			'weight'   => 'light',
 		),
 		'bbcs_addon_updates_task'          => array(
 			'schedule' => 'daily',
 			'interval' => DAY_IN_SECONDS,
 			'label'    => 'Add-on Updates Check',
+			'weight'   => 'heavy',
 		),
 		'bbcs_emergency_revert'            => array(
 			'schedule' => null,
 			'interval' => 21600,
 			'label'    => 'Emergency Revert',
+			'weight'   => 'light',
 		),
 	);
 
 	public static function getAllTasks(): array
 	{
 		return self::TASK_DEFINITIONS;
+	}
+
+	public static function getTaskWeight(string $hook): string
+	{
+		$definition = isset(self::TASK_DEFINITIONS[$hook]) ? self::TASK_DEFINITIONS[$hook] : null;
+		if ($definition === null || ! isset($definition['weight'])) {
+			return 'heavy';
+		}
+		return (string) $definition['weight'];
 	}
 
 	public static function getTaskLabels(): array
@@ -127,6 +153,14 @@ class BotBlockerCron
 			}
 		}
 		return $fallback;
+	}
+
+	public static function isWpCronFailing(): bool
+	{
+		if (false !== get_transient('bbcs_cron_loopback_broken')) {
+			return true;
+		}
+		return (int) get_option('bbcs_cron_kick_fails', 0) > 0;
 	}
 
 	public static function registerIntervals(array $schedules): array
@@ -298,10 +332,12 @@ class BotBlockerCron
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query($wpdb->prepare("DELETE FROM `{$wpdb->bbcs_ipv4rules}` WHERE `expires` < %d", $current_time));
 		$wpdb->query($wpdb->prepare("DELETE FROM `{$wpdb->bbcs_ipv6rules}` WHERE `expires` < %d", $current_time));
+		$wpdb->query($wpdb->prepare("DELETE FROM `{$wpdb->bbcs_countries}` WHERE `expires` < %d", $current_time));
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		BotBlockerFileRenderer::renderIps();
 		BotBlockerFileRenderer::renderHotBans();
+		BotBlockerFileRenderer::renderCountries();
 	}
 
 	public static function cleanupHotBansHandler(): void
@@ -719,6 +755,94 @@ class BotBlockerCron
 		return $error;
 	}
 
+	private static function restoreMissingSchedules(): void
+	{
+		foreach (self::getFallbackTasks() as $hook => $config) {
+			$event = BotBlockerCompatibility::getScheduledEvent($hook);
+			if ($event) {
+				continue;
+			}
+			if (! empty($config['schedule'])) {
+				wp_schedule_event(time() + 60, $config['schedule'], $hook);
+			}
+		}
+	}
+
+	private static function collectOverdue(int $now): array
+	{
+		$overdue = array();
+
+		foreach (self::getFallbackTasks() as $hook => $config) {
+			$event = BotBlockerCompatibility::getScheduledEvent($hook);
+			if (! $event) {
+				continue;
+			}
+			$overdue_threshold = $event->timestamp + ($config['interval'] * 1.5);
+			if ($now <= $overdue_threshold) {
+				continue;
+			}
+			if (self::skipMissingHandler($hook)) {
+				continue;
+			}
+			$overdue[] = array(
+				'hook'      => $hook,
+				'timestamp' => (int) $event->timestamp,
+				'args'      => array(),
+				'schedule'  => $config['schedule'],
+				'recurring' => true,
+			);
+		}
+
+		foreach ((array) _get_cron_array() as $timestamp => $hooks) {
+			if ((int) $timestamp >= $now) {
+				break;
+			}
+			foreach ($hooks as $hook => $events) {
+				$config = isset(self::TASK_DEFINITIONS[$hook]) ? self::TASK_DEFINITIONS[$hook] : null;
+				if ($config === null) {
+					continue;
+				}
+				foreach ((array) $events as $event) {
+					if (! empty($event['schedule'])) {
+						continue;
+					}
+					$interval = $config['schedule'] === null
+						? (int) $config['interval']
+						: self::SINGLE_EVENT_MIN_INTERVAL;
+					if ((int) $timestamp >= ($now - $interval)) {
+						continue;
+					}
+					$event_args = isset($event['args']) && is_array($event['args']) ? $event['args'] : array();
+					if (self::skipMissingHandler($hook)) {
+						continue;
+					}
+					$overdue[] = array(
+						'hook'      => $hook,
+						'timestamp' => (int) $timestamp,
+						'args'      => $event_args,
+						'schedule'  => $config['schedule'],
+						'recurring' => false,
+					);
+				}
+			}
+		}
+
+		return $overdue;
+	}
+
+	private static function kickWpCron(): void
+	{
+		wp_remote_post(
+			site_url('wp-cron.php'),
+			array(
+				'timeout'   => 0.01,
+				'blocking'  => false,
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter.
+				'sslverify' => apply_filters('https_local_ssl_verify', false),
+			)
+		);
+	}
+
 	public static function fallbackRunner(): void
 	{
 		if (wp_doing_cron()) {
@@ -736,103 +860,91 @@ class BotBlockerCron
 			return;
 		}
 
-		global $wpdb;
-		$lock_key = 'bbcs_cron_fallback_lock';
+		try {
+			self::restoreMissingSchedules();
 
-		if (false === add_option($lock_key, time(), '', 'no')) {
-			$lock_time = (int) get_option($lock_key);
-			if ($lock_time > 0 && (time() - $lock_time) < 5 * MINUTE_IN_SECONDS) {
+			$overdue = self::collectOverdue(time());
+			if (empty($overdue)) {
+				delete_option('bbcs_cron_kick_at');
+				delete_option('bbcs_cron_kick_fails');
 				return;
 			}
-			// CAS takeover: update only if option_value still equals the stale timestamp.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->query($wpdb->prepare(
-				"UPDATE `{$wpdb->options}` SET option_value = %s WHERE option_name = %s AND option_value = %d",
-				time(),
-				$lock_key,
-				$lock_time
-			));
-			if (0 === $wpdb->rows_affected) {
+
+			if (false !== get_transient('bbcs_cron_loopback_broken')) {
+				self::scheduleVisitorRun();
 				return;
 			}
+
+			$kick_at = get_option('bbcs_cron_kick_at');
+			if (false === $kick_at) {
+				self::kickWpCron();
+				update_option('bbcs_cron_kick_at', time(), false);
+				return;
+			}
+
+			if (time() - (int) $kick_at < self::KICK_RECHECK) {
+				return;
+			}
+
+			$fails = (int) get_option('bbcs_cron_kick_fails', 0) + 1;
+			delete_option('bbcs_cron_kick_at');
+			if ($fails >= 2) {
+				set_transient('bbcs_cron_loopback_broken', time(), DAY_IN_SECONDS);
+				delete_option('bbcs_cron_kick_fails');
+			} else {
+				update_option('bbcs_cron_kick_fails', $fails, false);
+			}
+			self::scheduleVisitorRun();
+		} finally {
+			set_transient('bbcs_cron_fallback_last_check', time(), 15 * MINUTE_IN_SECONDS);
+		}
+	}
+
+	private static function scheduleVisitorRun(): void
+	{
+		if (doing_action('shutdown')) {
+			self::runOverdueInRequest();
+			return;
+		}
+		add_action('shutdown', array(__CLASS__, 'runOverdueInRequest'), 100);
+	}
+
+	public static function runOverdueInRequest(): void
+	{
+		$token = BotBlockerLock::acquire('bbcs_cron_fallback_lock', 5 * MINUTE_IN_SECONDS);
+		if ($token === null) {
+			return;
 		}
 
 		try {
 			self::loadTaskDependencies();
 
-			$current_time = time();
-			$tasks        = self::getFallbackTasks();
+			$overdue    = self::collectOverdue(time());
+			$heavy_done = false;
+			usort($overdue, static function (array $a, array $b): int {
+				return $a['timestamp'] <=> $b['timestamp'];
+			});
 
-			foreach ($tasks as $hook => $config) {
-				$event = BotBlockerCompatibility::getScheduledEvent($hook);
-				if (! $event) {
-					// Cron is missing - recreate it
-					if (! empty($config['schedule'])) {
-						wp_schedule_event(time() + 60, $config['schedule'], $hook);
-					}
-					continue;
-				}
-				// Simplified overdue check - if task is more than 1.5x interval overdue, run it
-				$overdue_threshold = $event->timestamp + ($config['interval'] * 1.5);
-				if ($current_time <= $overdue_threshold) {
-					continue;
-				}
-
-				if (self::skipMissingHandler($hook)) {
-					continue;
-				}
-
-				if (defined('BBCS_DEBUG') && BBCS_DEBUG) {
-					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-					error_log("[BBCS DEBUG] [Cron] Running overdue task: {$hook}");
-				}
-
-				wp_unschedule_event($event->timestamp, $hook);
-				if (! empty($config['schedule'])) {
-					wp_schedule_event(time() + 60, $config['schedule'], $hook);
-				}
-
-				self::runTask($hook);
-			}
-
-			foreach ((array) _get_cron_array() as $timestamp => $hooks) {
-				if ((int) $timestamp >= $current_time) {
-					break;
-				}
-				foreach ($hooks as $hook => $events) {
-					$config = isset(self::TASK_DEFINITIONS[$hook]) ? self::TASK_DEFINITIONS[$hook] : null;
-					if ($config === null) {
+			foreach ($overdue as $item) {
+				$weight = self::getTaskWeight($item['hook']);
+				if ($weight === 'heavy') {
+					if ($heavy_done) {
 						continue;
 					}
-					foreach ((array) $events as $event) {
-						if (! empty($event['schedule'])) {
-							continue;
-						}
-						$interval = $config['schedule'] === null
-							? (int) $config['interval']
-							: self::SINGLE_EVENT_MIN_INTERVAL;
-						if ((int) $timestamp >= ($current_time - $interval)) {
-							continue;
-						}
-
-						$event_args = isset($event['args']) && is_array($event['args']) ? $event['args'] : array();
-
-						if (self::skipMissingHandler($hook)) {
-							continue;
-						}
-
-						if (defined('BBCS_DEBUG') && BBCS_DEBUG) {
-							// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-							error_log("[BBCS DEBUG] [Cron] Running overdue single event: {$hook}");
-						}
-						wp_unschedule_event((int) $timestamp, $hook, $event_args);
-						self::runTask($hook, $event_args);
-					}
+					$heavy_done = true;
 				}
+
+				if ($item['recurring']) {
+					wp_unschedule_event($item['timestamp'], $item['hook']);
+					wp_schedule_event(time() + 60, $item['schedule'], $item['hook']);
+				} else {
+					wp_unschedule_event($item['timestamp'], $item['hook'], $item['args']);
+				}
+
+				self::runTask($item['hook'], $item['args']);
 			}
 		} finally {
-			delete_option($lock_key);
-			set_transient('bbcs_cron_fallback_last_check', time(), 15 * MINUTE_IN_SECONDS);
+			BotBlockerLock::release('bbcs_cron_fallback_lock', $token);
 		}
 	}
 

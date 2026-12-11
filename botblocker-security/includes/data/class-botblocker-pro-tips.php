@@ -14,7 +14,7 @@ class BotBlockerProTips {
 	private const CONNECTION_OPTIONS = array( 'block_vpn_users', 'block_tor_users', 'hosting_block' );
 
 	public static function getAll(): array {
-		$pro  = BotBlockerPro::isActive();
+		$pro  = BotBlockerPro::licenseUsable();
 		$tips = array();
 
 		if ( ! $pro ) {

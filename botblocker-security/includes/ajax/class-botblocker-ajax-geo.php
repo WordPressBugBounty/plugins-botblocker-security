@@ -40,9 +40,7 @@ class BotBlockerAjaxGeo {
 				$wpdb->prepare(
 					"SELECT COUNT(*) FROM `{$wpdb->bbcs_countries}`
 	                 WHERE code LIKE %s
-	                    OR `rule` LIKE %s
 	                    OR comment LIKE %s",
-					$like,
 					$like,
 					$like
 				)
@@ -50,14 +48,12 @@ class BotBlockerAjaxGeo {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$results = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT id, priority, code, `rule`, comment, disable
+					"SELECT id, priority, code, expires, comment, disable
 	                 FROM `{$wpdb->bbcs_countries}`
 	                 WHERE code LIKE %s
-	                    OR `rule` LIKE %s
 	                    OR comment LIKE %s
 	                 ORDER BY priority ASC, code ASC
 	                 LIMIT %d, %d",
-					$like,
 					$like,
 					$like,
 					$start,
@@ -70,7 +66,7 @@ class BotBlockerAjaxGeo {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 			$results = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT id, priority, code, `rule`, comment, disable
+					"SELECT id, priority, code, expires, comment, disable
 	                 FROM `{$wpdb->bbcs_countries}`
 	                 WHERE 1 = %d
 	                 ORDER BY priority ASC, code ASC
@@ -86,13 +82,14 @@ class BotBlockerAjaxGeo {
 		$data = array();
 		foreach ( (array) $results as $row ) {
 			$data[] = array(
-				'id'       => (int) $row['id'],
-				'priority' => (int) $row['priority'],
-				'code'     => $row['code'],
-				'name'     => BotBlockerGeo::getCountryByCode( $row['code'] ),
-				'rule'     => $row['rule'],
-				'comment'  => $row['comment'],
-				'disable'  => (int) $row['disable'],
+				'id'            => (int) $row['id'],
+				'priority'      => (int) $row['priority'],
+				'code'          => $row['code'],
+				'name'          => BotBlockerGeo::getCountryByCode( $row['code'] ),
+				'expires'       => (int) $row['expires'],
+				'expires_local' => BotBlockerCompatibility::wpDate( 'Y-m-d H:i', (int) $row['expires'] ),
+				'comment'       => $row['comment'],
+				'disable'       => (int) $row['disable'],
 			);
 		}
 
@@ -169,17 +166,25 @@ class BotBlockerAjaxGeo {
 			wp_send_json_error( __( 'Country already added.', 'botblocker-security' ) );
 		}
 
+		$expires = BOTBLOCKER_EXP_INF;
+		if ( isset( $_POST['expires'] ) ) {
+			$expires = BotBlockerCompatibility::parseSiteExpiry( sanitize_text_field( wp_unslash( $_POST['expires'] ) ) );
+		}
+		if ( 0 === (int) $expires ) {
+			wp_send_json_error( __( 'Invalid expiry date provided.', 'botblocker-security' ) );
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$result = $wpdb->insert(
 			$wpdb->bbcs_countries,
 			array(
 				'priority' => 50,
 				'code'     => $code,
-				'rule'     => 'block',
+				'expires'  => $expires,
 				'comment'  => '',
 				'disable'  => 0,
 			),
-			array( '%d', '%s', '%s', '%s', '%d' )
+			array( '%d', '%s', '%d', '%s', '%d' )
 		);
 		if ( $result === false ) {
 			wp_send_json_error( __( 'Failed to add country.', 'botblocker-security' ) );
@@ -192,13 +197,14 @@ class BotBlockerAjaxGeo {
 
 		wp_send_json_success(
 			array(
-				'id'       => (int) $wpdb->insert_id,
-				'priority' => 50,
-				'code'     => $code,
-				'name'     => BotBlockerGeo::getCountryByCode( $code ),
-				'rule'     => 'block',
-				'comment'  => '',
-				'disable'  => 0,
+				'id'            => (int) $wpdb->insert_id,
+				'priority'      => 50,
+				'code'          => $code,
+				'name'          => BotBlockerGeo::getCountryByCode( $code ),
+				'expires'       => (int) $expires,
+				'expires_local' => BotBlockerCompatibility::wpDate( 'Y-m-d H:i', (int) $expires ),
+				'comment'       => '',
+				'disable'       => 0,
 			)
 		);
 	}

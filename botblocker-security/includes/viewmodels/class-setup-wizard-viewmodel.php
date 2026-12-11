@@ -66,7 +66,7 @@ final class Botblocker_SetupWizard_ViewModel {
 		$bbcsa = Botblocker_Admin::getInstance();
 
 		$this->version           = defined( 'BOTBLOCKER_VERSION' ) ? BOTBLOCKER_VERSION : '';
-		$this->has_pro             = class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive();
+		$this->has_pro             = class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable();
 		$this->early_addon_active  = class_exists( 'BotBlockerGateway' ) && ! empty( BotBlockerGateway::isEnabled( 'early_init' ) );
 		$this->early_license_allows = BotBlockerAddons::earlyInitLicenseAllows();
 		$this->early_available     = BotBlockerAddons::canEnableEarlyInit();

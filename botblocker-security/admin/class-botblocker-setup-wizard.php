@@ -220,6 +220,14 @@ class BotBlocker_SetupWizard {
 						'site_url'           => home_url( '/' ),
 						'i18n'               => array(
 							'confirm_apply_defaults' => __( 'Are you sure? We will apply the default settings (Balanced).', 'botblocker-security' ),
+							'preset_names'           => array(
+								'light'      => __( 'Balanced', 'botblocker-security' ),
+								'medium'     => __( 'Medium', 'botblocker-security' ),
+								'strong'     => __( 'Strong', 'botblocker-security' ),
+								'strong_api' => __( 'Strong API', 'botblocker-security' ),
+								'full'       => __( 'Full', 'botblocker-security' ),
+								'emergency'  => __( 'Emergency', 'botblocker-security' ),
+							),
 							'error_prefix'           => __( 'Error: ', 'botblocker-security' ),
 							'unknown_error'          => __( 'Unknown error', 'botblocker-security' ),
 							'ajax_error'             => __( 'AJAX error', 'botblocker-security' ),

@@ -120,8 +120,8 @@ final class Botblocker_SetupGuideViewModel {
 		$this->addons_url       = $bbcsa->pages_addons;
 		$this->wizard_url       = BotBlockerMultisite::getSiteAdminPageUrl( 'bbcs_setup_wizard' );
 
-		$this->has_pro       = BotBlockerPro::isActive();
-		$this->has_cloud_api = class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive();
+		$this->has_pro       = BotBlockerPro::licenseUsable();
+		$this->has_cloud_api = class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable();
 
 		$early_addon               = class_exists( 'BotBlockerGateway' ) && ! empty( BotBlockerGateway::isEnabled( 'early_init' ) );
 		$this->early_addon_active  = $early_addon;

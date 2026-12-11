@@ -34,7 +34,7 @@ class BotBlockerConnectors {
 	}
 
 	public static function isCloudApiActive(): bool {
-		return class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive();
+		return class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable();
 	}
 
 	public static function registerWpConnector( $registry ): void {

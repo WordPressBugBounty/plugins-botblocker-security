@@ -249,7 +249,7 @@ trait BotBlockerCoreRateTrait {
 		$bucket['b'][ $current_minute ]++;
 		$bucket['t'] = (int) ( $bucket['t'] ?? 0 ) + 1;
 
-		BotBlockerCache::fileSet( $key, $bucket, max( 60, $window_minutes * 60 ), $held_lock );
+		BotBlockerCache::fileSet( $key, $bucket, max( BOTBLOCKER_RATE_BUCKET_MIN_TTL, $window_minutes * 60 ), $held_lock );
 
 		return (float) $bucket['t'] / $window_minutes;
 	}

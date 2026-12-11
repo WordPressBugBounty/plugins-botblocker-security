@@ -2524,7 +2524,7 @@ if ( ! function_exists( 'bbcs_get_wp_ability_definitions' ) ) {
 		$group = ( is_array( $input ) && isset( $input['group'] ) ) ? (string) $input['group'] : 'protection';
 		$map   = array(
 			'protection'   => array( 'disable', 'secure_mode', 'bbcs_honeypot_enabled', 'block_proxy_users', 'block_tor_users', 'block_vpn_users', 'block_empty_ua', 'block_fake_ref', 'skip_logged_in_users' ),
-			'captcha'      => array( 'bbcs_captcha_mode', 'bbcs_captcha_wait', 'bbcs_captcha_img_pack', 'bbcs_captcha_img_inline' ),
+			'captcha'      => array( 'bbcs_captcha_mode', 'bbcs_captcha_wait', 'bbcs_background_check_wait', 'bbcs_captcha_img_pack', 'bbcs_captcha_img_inline' ),
 			'logging'      => array( 'botblocker_log_error', 'botblocker_log_admin', 'botblocker_log_allow', 'botblocker_log_block', 'audit_log_enable', 'audit_log_retention_days' ),
 			'integrations' => array( 'bbcs_wp_abilities_enabled', 'bbcs_wp_connectors_enabled', 'redis_enable', 'memcached_enable', 'apcu_enable', 'transients_enable' ),
 		);

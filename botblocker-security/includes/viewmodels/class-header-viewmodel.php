@@ -116,7 +116,7 @@ final class Botblocker_HeaderViewModel {
 		$this->setup_url        = $bbcsa->pages_setup;
 		$this->wizard_url       = BotBlockerMultisite::getSiteAdminPageUrl( 'bbcs_setup_wizard' );
 		$this->wizard_completed = (bool) BotBlockerMultisite::getOption( 'bbcs_setup_wizard_completed', false );
-		$this->has_pro          = BotBlockerPro::isActive();
+		$this->has_pro          = BotBlockerPro::licenseUsable();
 		$this->remaining_hits   = BotBlockerPro::getRemainingHits();
 		$this->remaining_days   = BotBlockerPro::getRemainingDays();
 		$this->should_fetch     = $this->has_pro && ( $this->remaining_hits === false || $this->remaining_days === false );

@@ -66,7 +66,7 @@ final class Botblocker_RulesViewModel {
 		$this->geo_countries       = $geo_countries;
 		$this->geo_countries_count = count( $geo_countries );
 
-		$this->has_pro           = class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive();
+		$this->has_pro           = class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable();
 		$this->early_geo_available = $this->has_pro
 			&& class_exists( 'BotBlockerGateway' )
 			&& ! empty( BotBlockerGateway::isEnabled( 'early_init' ) );

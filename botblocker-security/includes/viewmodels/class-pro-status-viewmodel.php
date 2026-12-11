@@ -11,6 +11,8 @@ require_once BOTBLOCKER_DIR . 'includes/data/class-botblocker-snav.php';
 final class Botblocker_ProStatusViewModel {
 	/** @var bool */
 	public $has_pro;
+	/** @var bool */
+	public $is_expired;
 	/** @var string Current license tier: premium|pro|ultimate, '' when not active. */
 	public $tier;
 	/** @var int|false Remaining API requests, false when not cached. */
@@ -30,7 +32,8 @@ final class Botblocker_ProStatusViewModel {
 		$bbcsa = Botblocker_Admin::getInstance();
 
 		$this->upgrade_url    = $bbcsa->pages_cloud_api;
-		$this->has_pro        = BotBlockerPro::isActive();
+		$this->has_pro        = BotBlockerPro::licenseUsable();
+		$this->is_expired     = BotBlockerPro::isActive() && BotBlockerPro::isExpired();
 		$this->tier           = BotBlockerPro::getTier();
 		$this->remaining_hits = BotBlockerPro::getRemainingHits();
 		$this->remaining_days = BotBlockerPro::getRemainingDays();

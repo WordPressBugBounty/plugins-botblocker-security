@@ -250,13 +250,6 @@ $bbcs_direction = BotBlockerDirection::barrier( (int) $BBCS->settings->secure_mo
 		<small><a href="https://botblocker.top/" title="BotBlocker plugin for WordPress" target="_blank"><?php echo BotBlockerCaptchaRenderer::t( 'Protected by <b>BotBlocker</b> plugin' ); ?></a></small>
 		<small><a href="https://globus.studio" title="Project by GLOBUS.studio" target="_blank"><?php echo BotBlockerCaptchaRenderer::t( 'BotBlocker is <b>GLOBUS.studio</b> project' ); ?></a></small>
 		<?php // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-		<?php
-		//TODO PRO version motto
-		/* if (isset($BBCS->pro_motto)) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- component renderer returns safe HTML
-			echo $BBCS->pro_motto;
-		}*/
-		?>
 		<small><?php echo esc_html( gmdate( 'Y' ) ); ?></small>
 	</footer>
 

@@ -14,13 +14,15 @@ return static function ( Botblocker_ProStatusViewModel $data ): void {
 				<div class="bbcs-section-title">
 					<?php echo $data->has_pro ? esc_html__( 'PRO Status', 'botblocker-security' ) : esc_html__( 'BotBlocker PRO', 'botblocker-security' ); ?>
 				</div>
-				<?php if ( $data->has_pro && $data->tier !== '' ) : ?>
+				<?php if ( $data->is_expired ) : ?>
+				<span class="bbcs-pill bbcs-pill--red bbcs-mt-xs"><?php esc_html_e( 'Expired', 'botblocker-security' ); ?></span>
+				<?php elseif ( $data->has_pro && $data->tier !== '' ) : ?>
 				<span class="bbcs-pill bbcs-pill--violet bbcs-pill--pro bbcs-mt-xs"><?php echo esc_html( strtoupper( $data->tier ) ); ?></span>
 				<?php endif; ?>
 			</div>
 		</div>
 		<a class="bbcs-link" href="<?php echo esc_url( $data->upgrade_url ); ?>">
-			<?php if ( $data->has_pro ) { esc_html_e( 'Manage plan', 'botblocker-security' ); } else { esc_html_e( 'Upgrade to PRO', 'botblocker-security' ); } ?>
+			<?php if ( $data->has_pro || $data->is_expired ) { esc_html_e( 'Manage plan', 'botblocker-security' ); } else { esc_html_e( 'Upgrade to PRO', 'botblocker-security' ); } ?>
 			<svg class="bbcs-ico bbcs-ico--xs"><use href="#bbcs-i-arrowR"></use></svg>
 		</a>
 	</div>

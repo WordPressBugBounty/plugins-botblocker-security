@@ -23,11 +23,16 @@ class BotBlockerInstall {
 			self::tablesExist( true );
 
 			if ( self::hasSettings() ) {
-				BotBlockerMigration::maybeUpgradeDb();
+				$status = BotBlockerMigration::upgradeDb();
+				if ( $status === BotBlockerMigration::STATUS_BUSY ) {
+					return;
+				}
 				BotBlockerDb::generateAllFiles();
 				BotBlockerFileRenderer::generateSettingsFile();
 			} else {
-				self::initDbAndFiles();
+				if ( ! self::initDbAndFilesLocked() ) {
+					return;
+				}
 			}
 
 			set_transient( 'bbcs_tables_verified', BOTBLOCKER_DB_VERSION, HOUR_IN_SECONDS );
@@ -35,7 +40,9 @@ class BotBlockerInstall {
 			if ( get_option( 'bbcs_db_version' ) && ! BotBlockerMigration::maybeUpgradeDb() ) {
 				return;
 			}
-			self::initDbAndFiles();
+			if ( ! self::initDbAndFilesLocked() ) {
+				return;
+			}
 			set_transient( 'bbcs_tables_verified', BOTBLOCKER_DB_VERSION, HOUR_IN_SECONDS );
 		} else {
 			BotBlockerCounters::ensureRow();
@@ -46,7 +53,24 @@ class BotBlockerInstall {
 	private static function hasSettings(): bool {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (bool) $wpdb->get_var( "SELECT COUNT(*) FROM `{$wpdb->bbcs_settings}`" );
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$wpdb->bbcs_settings}` WHERE `key` = %s", 'salt' ) );
+	}
+
+	private static function initDbAndFilesLocked(): bool {
+		$token = BotBlockerLock::acquire( BotBlockerMigration::LOCK_NAME, BotBlockerMigration::LOCK_TTL );
+		if ( null === $token ) {
+			return false;
+		}
+
+		try {
+			if ( ! self::hasSettings() ) {
+				self::initDbAndFiles();
+			}
+		} finally {
+			BotBlockerLock::release( BotBlockerMigration::LOCK_NAME, $token );
+		}
+
+		return true;
 	}
 
 	public static function initDbAndFiles(): void {
@@ -919,9 +943,9 @@ class BotBlockerInstall {
 	        PRIMARY KEY  (`id`),
 	        `priority` INTEGER NOT NULL DEFAULT 50,
 	        `code` VARCHAR(2) NOT NULL,
-	        `rule` VARCHAR(10) NOT NULL DEFAULT 'block',
 	        `comment` VARCHAR(255) NOT NULL DEFAULT '',
 	        `disable` TINYINT(1) NOT NULL DEFAULT 0,
+	        `expires` BIGINT NOT NULL DEFAULT " . (int) BOTBLOCKER_EXP_INF . ",
 	        UNIQUE KEY `code` (`code`)
 	    ) $charset_collate;";
 

@@ -23,13 +23,34 @@ return static function (Botblocker_IntegrationsViewModel $data, bool $isActive):
 			<div class="bbcs-setgroup">
 				<div class="bbcs-setgroup-head"><?php esc_html_e('PRO Status', 'botblocker-security'); ?></div>
 				<div class="bbcs-option bbcs-hoverbg">
-					<?php if ( $data->is_expired ) : ?>
-					<span class="bbcs-pill bbcs-pill--red"><?php esc_html_e('Expired', 'botblocker-security'); ?></span>
-					<span class="bbcs-option-label"><?php esc_html_e('PRO Status: Expired', 'botblocker-security'); ?></span>
-					<?php else : ?>
-					<span class="bbcs-pill bbcs-pill--<?php echo $data->is_cloud_api_active ? 'green' : 'amber'; ?>"><?php echo $data->is_cloud_api_active ? esc_html__('Active', 'botblocker-security') : esc_html__('Inactive', 'botblocker-security'); ?></span>
-					<span class="bbcs-option-label"><?php echo $data->is_cloud_api_active ? esc_html__('PRO Status: Active', 'botblocker-security') : esc_html__('PRO Status: Inactive', 'botblocker-security'); ?></span>
-					<?php endif; ?>
+					<?php
+					$bbcs_pill_class = 'bbcs-pill--amber';
+					$bbcs_pill_text  = __( 'Inactive', 'botblocker-security' );
+					$bbcs_label_text = __( 'PRO Status: Inactive', 'botblocker-security' );
+					if ( $data->is_cloud_api_active ) {
+						$bbcs_pill_class = 'bbcs-pill--green';
+						$bbcs_pill_text  = __( 'Active', 'botblocker-security' );
+						$bbcs_label_text = __( 'PRO Status: Active', 'botblocker-security' );
+					}
+					if ( $data->is_expired ) {
+						$bbcs_pill_class = 'bbcs-pill--red';
+						$bbcs_pill_text  = __( 'Expired', 'botblocker-security' );
+						$bbcs_label_text = __( 'PRO Status: Expired', 'botblocker-security' );
+					}
+					?>
+					<span data-bbcs-pro-status-pill="1"
+						data-bbcs-class-active="bbcs-pill--green"
+						data-bbcs-class-inactive="bbcs-pill--amber"
+						data-bbcs-class-expired="bbcs-pill--red"
+						data-bbcs-text-active="<?php esc_attr_e( 'Active', 'botblocker-security' ); ?>"
+						data-bbcs-text-inactive="<?php esc_attr_e( 'Inactive', 'botblocker-security' ); ?>"
+						data-bbcs-text-expired="<?php esc_attr_e( 'Expired', 'botblocker-security' ); ?>"
+						class="bbcs-pill <?php echo esc_attr( $bbcs_pill_class ); ?>"><?php echo esc_html( $bbcs_pill_text ); ?></span>
+					<span data-bbcs-pro-status-label="1"
+						data-bbcs-text-active="<?php esc_attr_e( 'PRO Status: Active', 'botblocker-security' ); ?>"
+						data-bbcs-text-inactive="<?php esc_attr_e( 'PRO Status: Inactive', 'botblocker-security' ); ?>"
+						data-bbcs-text-expired="<?php esc_attr_e( 'PRO Status: Expired', 'botblocker-security' ); ?>"
+						class="bbcs-option-label"><?php echo esc_html( $bbcs_label_text ); ?></span>
 				</div>
 			</div>
 

@@ -68,11 +68,26 @@ return static function ( Botblocker_CloudApiViewModel $data ): void {
 				<span class="bbcs-tile bbcs-tile--sm bbcs-acc-amber"><svg class="bbcs-ico"><use href="#bbcs-i-crown"></use></svg></span>
 				<div>
 					<div class="bbcs-section-title bbcs-fs-xl"><?php esc_html_e( 'PRO Status', 'botblocker-security' ); ?></div>
-					<?php if ( $data->is_expired ) : ?>
-					<div class="bbcs-pill bbcs-pill--red bbcs-mt-xs"><?php esc_html_e( 'Expired', 'botblocker-security' ); ?></div>
-					<?php else : ?>
-					<div class="bbcs-pill <?php echo $data->is_cloud_api_active ? 'bbcs-pill--green' : 'bbcs-pill--amber'; ?> bbcs-mt-xs"><?php echo $data->is_cloud_api_active ? esc_html__( 'Active', 'botblocker-security' ) : esc_html__( 'Inactive', 'botblocker-security' ); ?></div>
-					<?php endif; ?>
+					<?php
+					$bbcs_pill_class = 'bbcs-pill--amber';
+					$bbcs_pill_text  = __( 'Inactive', 'botblocker-security' );
+					if ( $data->is_cloud_api_active ) {
+						$bbcs_pill_class = 'bbcs-pill--green';
+						$bbcs_pill_text  = __( 'Active', 'botblocker-security' );
+					}
+					if ( $data->is_expired ) {
+						$bbcs_pill_class = 'bbcs-pill--red';
+						$bbcs_pill_text  = __( 'Expired', 'botblocker-security' );
+					}
+					?>
+					<div class="bbcs-pill <?php echo esc_attr( $bbcs_pill_class ); ?> bbcs-mt-xs"
+						data-bbcs-pro-status-pill="1"
+						data-bbcs-class-active="bbcs-pill--green"
+						data-bbcs-class-inactive="bbcs-pill--amber"
+						data-bbcs-class-expired="bbcs-pill--red"
+						data-bbcs-text-active="<?php esc_attr_e( 'Active', 'botblocker-security' ); ?>"
+						data-bbcs-text-inactive="<?php esc_attr_e( 'Inactive', 'botblocker-security' ); ?>"
+						data-bbcs-text-expired="<?php esc_attr_e( 'Expired', 'botblocker-security' ); ?>"><?php echo esc_html( $bbcs_pill_text ); ?></div>
 				</div>
 			</div>
 

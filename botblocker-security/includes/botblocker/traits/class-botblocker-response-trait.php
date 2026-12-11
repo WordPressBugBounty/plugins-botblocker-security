@@ -61,63 +61,8 @@ trait BotBlockerResponseTrait {
 		}
 	}
 
-	/**
-	 * Define WP no-cache constants to prevent caching plugins from storing this response.
-	 */
 	protected function define_no_cache_constants(): void {
-        // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
-		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true );
-		}
-		if ( ! defined( 'DONOTCACHEOBJECT' ) ) {
-			define( 'DONOTCACHEOBJECT', true );
-		}
-		if ( ! defined( 'DONOTCACHEDB' ) ) {
-			define( 'DONOTCACHEDB', true );
-		}
-        // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
-
-		$this->register_wpfc_no_cache_filter();
-		$this->register_wp_rocket_no_cache_filter();
-	}
-
-	/**
-	 * Make WP Fastest Cache respect DONOTCACHEPAGE.
-	 */
-	private function register_wpfc_no_cache_filter(): void {
-		if ( defined( 'BBCS_WPFC_COMPAT' ) ) {
-			return;
-		}
-		define( 'BBCS_WPFC_COMPAT', true );
-
-		add_filter(
-			'wpfc_buffer_callback_filter',
-			static function ( $buffer, $type = '' ) {
-				// Returning '' is only safe for the "html"/"cache" page paths;
-				// for asset types (css, js, ...) WPFC writes it to disk as-is.
-				if ( 'html' !== $type && 'cache' !== $type ) {
-					return $buffer;
-				}
-				if ( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE ) {
-					return '';
-				}
-				return $buffer;
-			},
-			1,
-			2
-		);
-	}
-
-	/**
-	 * Prevent WP Rocket from caching BotBlocker security pages.
-	 */
-	private function register_wp_rocket_no_cache_filter(): void {
-		if ( defined( 'BBCS_WPROCKET_COMPAT' ) ) {
-			return;
-		}
-		define( 'BBCS_WPROCKET_COMPAT', true );
-
-		add_filter( 'do_rocket_generate_caching_files', '__return_false', PHP_INT_MAX );
+		BotBlockerNoCache::apply();
 	}
 
 	/**

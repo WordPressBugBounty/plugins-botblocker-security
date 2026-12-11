@@ -556,9 +556,13 @@ class BotBlockerAddons {
 	}
 
 	public static function fileUrl( string $slug, string $relative ): string {
+		self::ensureMultisiteLoaded();
 		$relative = self::safeRelativePath( $relative );
 		if ( $relative === '' ) {
 			return '';
+		}
+		if ( ! BotBlockerMultisite::isAddonsLocalMode() && class_exists( 'BotBlockerAjaxAddonAssets' ) ) {
+			return BotBlockerAjaxAddonAssets::url( $slug, $relative );
 		}
 		return trailingslashit( self::rootUrl() ) . rawurlencode( $slug ) . '/' . str_replace( '%2F', '/', rawurlencode( $relative ) );
 	}
@@ -1133,19 +1137,6 @@ class BotBlockerAddons {
 				if ( $highlight !== '' ) {
 					$ui['highlights'][] = $highlight;
 				}
-			}
-		}
-
-		$ui['settings_sections'] = array();
-		if ( isset( $raw['settings_sections'] ) && is_array( $raw['settings_sections'] ) ) {
-			foreach ( $raw['settings_sections'] as $section_name => $section_cfg ) {
-				$section_name = sanitize_key( (string) $section_name );
-				if ( $section_name === '' || ! is_array( $section_cfg ) ) {
-					continue;
-				}
-				$ui['settings_sections'][ $section_name ] = array(
-					'callback' => isset( $section_cfg['callback'] ) ? self::safeCallableName( $section_cfg['callback'] ) : '',
-				);
 			}
 		}
 
@@ -2114,7 +2105,7 @@ class BotBlockerAddons {
 		self::runLedgerMigrations( $addons, $loaded );
 		self::debugLog( 'includeAll: complete loaded=' . implode( ',', $loaded ) );
 
-		$cloud_api_active = ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive() );
+		$cloud_api_active = ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable() );
 		self::restoreGatewayStates();
 
 		// Layer 1 panic stamp: a thrown early-init must panic, not silently skip.

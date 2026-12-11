@@ -101,7 +101,7 @@ final class Botblocker_DashboardViewModel {
 		$bbcsa                     = Botblocker_Admin::getInstance();
 		$this->admin_report_period = $botblocker->settings->admin_report_period;
 		BotBlockerStats::getStatistics( $this->admin_report_period );
-		$this->has_pro          = BotBlockerPro::isActive();
+		$this->has_pro          = BotBlockerPro::licenseUsable();
 		$this->wizard_completed = (bool) BotBlockerMultisite::getOption( 'bbcs_setup_wizard_completed', false );
 		$this->health_score     = BotBlockerHealthShortcodes::calculateSiteHealth();
 		$this->health_label     = Botblocker_HealthScoreHelper::getLabel( $this->health_score );

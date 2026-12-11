@@ -7,6 +7,8 @@ if (! defined('ABSPATH')) {
 
 class BotBlockerSettings
 {
+	const BACKGROUND_CHECK_WAIT_MIN = 10;
+	const BACKGROUND_CHECK_WAIT_MAX = 120;
 
 	public $secure_mode = 1; // 1 = Frontend, 2 = Full
 
@@ -25,6 +27,7 @@ class BotBlockerSettings
 	public $bbcs_captcha_img_pack   = 1;
 	public $bbcs_captcha_mode       = 8;
 	public $bbcs_captcha_wait       = 30;
+	public $bbcs_background_check_wait = 30;
 	public $bbcs_honeypot_enabled   = 0;
 	public $bbcs_cors_strict_headers    = 0;
 	public $bbcs_wp_connectors_enabled   = 0;
@@ -298,5 +301,10 @@ class BotBlockerSettings
 			}
 			$this->$key = $value;
 		}
+	}
+
+	public static function clampBackgroundCheckWait($seconds): int
+	{
+		return max(self::BACKGROUND_CHECK_WAIT_MIN, min(self::BACKGROUND_CHECK_WAIT_MAX, (int) $seconds));
 	}
 }

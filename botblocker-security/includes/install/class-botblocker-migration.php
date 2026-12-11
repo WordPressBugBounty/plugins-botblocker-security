@@ -10,6 +10,12 @@ require_once __DIR__ . '/../cache/class-botblocker-llm-sync.php';
 
 class BotBlockerMigration {
 
+	const STATUS_DONE   = 'done';
+	const STATUS_BUSY   = 'busy';
+	const STATUS_FAILED = 'failed';
+	const LOCK_NAME     = 'bbcs_migration_lock';
+	const LOCK_TTL      = 600;
+
 	public static function getRegistry(): array {
 		return apply_filters(
 			'bbcs_migrations_registry',
@@ -66,6 +72,10 @@ class BotBlockerMigration {
 					'file'     => 'migration-2-14-0.php',
 					'callback' => 'bbcs_migration_2_14_0',
 				),
+				'2.15.0' => array(
+					'file'     => 'migration-2-15-0.php',
+					'callback' => 'bbcs_migration_2_15_0',
+				),
 			)
 		);
 	}
@@ -84,7 +94,7 @@ class BotBlockerMigration {
 		return is_callable( $entry['callback'] );
 	}
 
-	public static function maybeUpgradeDb(): bool {
+	public static function upgradeDb(): string {
 		wp_cache_delete( 'bbcs_db_version', 'options' );
 		$installed = get_option( 'bbcs_db_version', '0' );
 		$target    = BOTBLOCKER_DB_VERSION;
@@ -92,87 +102,87 @@ class BotBlockerMigration {
 		if ( version_compare( $installed, $target, '>=' ) ) {
 			self::maybeRepairEdgeRoles( $installed );
 			self::maybeRepairBanSafety();
-			return true;
+			return self::STATUS_DONE;
 		}
 
 		// Exponential backoff: if last migration failed, wait before retrying.
 		$backoff_until = get_transient( 'bbcs_migration_backoff' );
 		if ( $backoff_until && time() < (int) $backoff_until ) {
-			return true;
+			return self::STATUS_BUSY;
 		}
 
-		$lock_key   = 'bbcs_migration_lock';
-		$now        = time();
-		$lock_token = $now . '|' . uniqid( '', true );
-
-		if ( ! add_option( $lock_key, $lock_token, '', 'no' ) ) {
-			$lock_value = get_option( $lock_key, '' );
-			$lock_time  = is_string( $lock_value ) ? (int) $lock_value : 0;
-			if ( $now - $lock_time > 120 ) {
-				delete_option( $lock_key );
-				add_option( $lock_key, $lock_token, '', 'no' );
-			}
-			if ( get_option( $lock_key ) !== $lock_token ) {
-				return true;
-			}
+		$token = BotBlockerLock::acquire( self::LOCK_NAME, self::LOCK_TTL );
+		if ( null === $token ) {
+			return self::STATUS_BUSY;
 		}
 
-		if ( version_compare( $installed, '2.2.0', '>=' ) && ! BotBlockerSummary::isTableReady() ) {
-			$registry = self::getRegistry();
-			if ( isset( $registry['2.2.0'] ) && self::loadMigration( $registry['2.2.0'] ) ) {
-				self::runMigration( $registry['2.2.0']['callback'] );
-			}
-		}
-
-		$migrations  = self::getRegistry();
-		$is_existing = ( $installed !== '0' || BotBlockerInstall::tablesExist() );
-		$failed      = false;
-
-		if ( $is_existing ) {
-			$applied = $installed;
-			foreach ( $migrations as $version => $entry ) {
-				if ( version_compare( $installed, $version, '<' ) ) {
-					if ( ! self::loadMigration( $entry ) ) {
-						$failed = true;
-						if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-							// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-							error_log( '[BBCS DEBUG] [Migration] migration ' . $version . ' file not loadable' );
-						}
-						break;
-					}
-					$result = self::runMigration( $entry['callback'] );
-					if ( ! $result ) {
-						$failed = true;
-						if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
-							// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-							error_log( '[BBCS DEBUG] [Migration] migration ' . $version . ' failed' );
-						}
-						break;
-					}
-					$applied = $version;
+		try {
+			if ( version_compare( $installed, '2.2.0', '>=' ) && ! BotBlockerSummary::isTableReady() ) {
+				$registry = self::getRegistry();
+				if ( isset( $registry['2.2.0'] ) && self::loadMigration( $registry['2.2.0'] ) ) {
+					self::runMigration( $registry['2.2.0']['callback'] );
 				}
 			}
-			update_option( 'bbcs_db_version', $applied, true );
 
-			if ( $failed ) {
-				$failures = (int) get_transient( 'bbcs_migration_failures' );
-				$failures++;
-				$delay = min( 3600, (int) pow( 2, $failures ) * 30 );
-				set_transient( 'bbcs_migration_backoff', time() + $delay, $delay + 60 );
-				set_transient( 'bbcs_migration_failures', $failures, DAY_IN_SECONDS );
+			$migrations  = self::getRegistry();
+			$is_existing = ( $installed !== '0' || BotBlockerInstall::tablesExist() );
+			$failed      = false;
+
+			if ( $is_existing ) {
+				$applied = $installed;
+				foreach ( $migrations as $version => $entry ) {
+					if ( version_compare( $installed, $version, '<' ) ) {
+						if ( ! self::loadMigration( $entry ) ) {
+							$failed = true;
+							if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
+								// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+								error_log( '[BBCS DEBUG] [Migration] migration ' . $version . ' file not loadable' );
+							}
+							break;
+						}
+						$result = self::runMigration( $entry['callback'] );
+						if ( ! $result ) {
+							$failed = true;
+							if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
+								// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+								error_log( '[BBCS DEBUG] [Migration] migration ' . $version . ' failed' );
+							}
+							break;
+						}
+						$applied = $version;
+						if ( ! BotBlockerLock::refresh( self::LOCK_NAME, $token, self::LOCK_TTL ) ) {
+							return self::STATUS_BUSY;
+						}
+					}
+				}
+				update_option( 'bbcs_db_version', $applied, true );
+
+				if ( $failed ) {
+					$failures = (int) get_transient( 'bbcs_migration_failures' );
+					$failures++;
+					$delay = min( 3600, (int) pow( 2, $failures ) * 30 );
+					set_transient( 'bbcs_migration_backoff', time() + $delay, $delay + 60 );
+					set_transient( 'bbcs_migration_failures', $failures, DAY_IN_SECONDS );
+				} else {
+					delete_transient( 'bbcs_migration_backoff' );
+					delete_transient( 'bbcs_migration_failures' );
+				}
 			} else {
-				delete_transient( 'bbcs_migration_backoff' );
-				delete_transient( 'bbcs_migration_failures' );
+				update_option( 'bbcs_db_version', $target, true );
 			}
-		} else {
-			update_option( 'bbcs_db_version', $target, true );
+		} finally {
+			BotBlockerLock::release( self::LOCK_NAME, $token );
 		}
 
-		if ( get_option( $lock_key ) === $lock_token ) {
-			delete_option( $lock_key );
+		if ( $failed ) {
+			return self::STATUS_FAILED;
 		}
 
-		return empty( $failed );
+		return self::STATUS_DONE;
+	}
+
+	public static function maybeUpgradeDb(): bool {
+		return self::upgradeDb() === self::STATUS_DONE;
 	}
 
 	/**

@@ -111,9 +111,8 @@ trait BotBlockerLocalValidationTrait {
 			wp_send_json( $payload );
 		}
 
-		// Reject requests taking longer than 20 seconds from page generation to submission.
 		// $this->date is client-supplied; $this->time is current server time.
-		if ( $this->time - (int) $this->date > 20 ) {
+		if ( $this->time - (int) $this->date > BotBlockerSettings::clampBackgroundCheckWait( $this->settings->bbcs_background_check_wait ) ) {
 			$payload = BotBlockerStore::localCheckResult( BBCS_LOCAL_RESULT_ERROR, 'Long Request Error', '' );
 			if ( $this->settings->bbcs_ddos_resilience == 1 ) {
 				$payload = $this->sign_response_payload( (array) $payload );

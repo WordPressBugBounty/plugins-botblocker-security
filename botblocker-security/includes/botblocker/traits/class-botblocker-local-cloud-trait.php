@@ -123,7 +123,5 @@ trait BotBlockerLocalCloudTrait {
 				wp_send_json( $payload );
 			}
 		}
-
-		// TODO processFullCloud (for PRO)
 	}
 }

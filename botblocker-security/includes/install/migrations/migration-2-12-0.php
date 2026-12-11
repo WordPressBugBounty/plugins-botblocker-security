@@ -41,5 +41,7 @@ function bbcs_migration_2_12_0_seed_extended_paths(): bool {
 		);
 	}
 
+	BotBlockerDb::generateAllFiles();
+
 	return true;
 }

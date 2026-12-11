@@ -14,6 +14,8 @@ add_action( 'wp_ajax_bbcs_regenerate_secret_links', array( 'BotBlockerAjaxSecret
 
 // ADDONS
 add_action( 'wp_ajax_bbcs_load_market', array( 'BotBlockerAjaxAddons', 'handleLoadMarket' ) );
+add_action( 'wp_ajax_' . BotBlockerAjaxAddonAssets::ACTION, array( 'BotBlockerAjaxAddonAssets', 'handleAsset' ) );
+add_action( 'wp_ajax_nopriv_' . BotBlockerAjaxAddonAssets::ACTION, array( 'BotBlockerAjaxAddonAssets', 'handleAsset' ) );
 
 // MAINTENANCE
 add_action( 'wp_ajax_bbcs_database_reinstallation', array( 'BotBlockerAjaxMaintenance', 'handleDatabaseReinstallation' ) );

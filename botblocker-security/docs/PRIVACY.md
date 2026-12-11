@@ -42,7 +42,7 @@ BotBlocker can integrate with the following external services:
 * **Telegram** (optional notifications) - subject to the [Telegram Privacy Policy](https://telegram.org/privacy)
 * **Pusher** (optional notifications) - subject to the [Pusher Privacy Policy](https://bird.com/legal/privacy) and [Terms](https://bird.com/legal/terms)
 * **GLOBUS AI** (optional anti-spam analysis) - subject to the [GLOBUS Privacy Policy](https://globus.studio/privacy-policy/) and [Terms](https://globus.studio/terms-of-use/)
-* **Google Fonts** (admin setup screens and front-end preconnect) - subject to the [Google Privacy Policy](https://policies.google.com/privacy)
+* **Google Fonts** (admin setup screens only) - subject to the [Google Privacy Policy](https://policies.google.com/privacy)
 
 Services are used for the features described above. This list covers the services the plugin is designed to call. A current list with data fields and legal links is maintained in `docs/third-party.md`.
 

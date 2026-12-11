@@ -87,6 +87,8 @@ final class Botblocker_SettingsViewModel {
 	public $wget_cmd;
 	/** @var bool */
 	public $wp_cron_enabled;
+	/** @var bool */
+	public $cron_fallback_active;
 	/** @var string */
 	public $current_ja3;
 	/** @var string */
@@ -118,8 +120,8 @@ final class Botblocker_SettingsViewModel {
 
 		$this->settings = is_object( $BBCS->settings ) ? get_object_vars( $BBCS->settings ) : array();
 
-		$this->has_pro            = BotBlockerPro::isActive();
-		$this->has_cloud_api      = BotBlockerPro::isActive();
+		$this->has_pro            = BotBlockerPro::licenseUsable();
+		$this->has_cloud_api      = BotBlockerPro::licenseUsable();
 		$this->has_ultimate       = BotBlockerPro::isUltimate();
 		$this->has_gd             = isset( $BBCS->prefly['gd'] ) && $BBCS->prefly['gd'] === 1;
 		$this->has_recaptcha_v2   = ! empty( $BBCS->settings->recaptcha_key2 ) && ! empty( $BBCS->settings->recaptcha_secret2 );
@@ -266,6 +268,7 @@ final class Botblocker_SettingsViewModel {
 		$this->curl_cmd    = BOTBLOCKER_CRON_SCHEDULE . ' curl -s "' . $this->wp_cron_url . '" > /dev/null 2>&1';
 		$this->wget_cmd    = BOTBLOCKER_CRON_SCHEDULE . ' wget -q -O - "' . $this->wp_cron_url . '" > /dev/null 2>&1';
 		$this->wp_cron_enabled = defined( 'BOTBLOCKER_WP_CRON_ENABLED' ) && BOTBLOCKER_WP_CRON_ENABLED;
+		$this->cron_fallback_active = class_exists( 'BotBlockerCron' ) && BotBlockerCron::isWpCronFailing();
 
 		$this->current_ja3 = '';
 		if ( isset( $_SERVER['HTTP_X_TLS_JA3'] ) ) {

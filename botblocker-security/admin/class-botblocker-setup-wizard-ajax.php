@@ -44,7 +44,7 @@ trait BotBlocker_SetupWizardAjaxTrait {
 				break;
 			case 'full':
 				// Full protection requires PRO
-				if ( BotBlockerPro::isActive() ) {
+				if ( BotBlockerPro::licenseUsable() ) {
 					if ( class_exists( 'BotBlockerSettingsPresets' ) ) {
 						BotBlockerSettingsPresets::loadSettingsFull();
 					}
@@ -53,7 +53,7 @@ trait BotBlocker_SetupWizardAjaxTrait {
 				}
 				break;
 			case 'emergency':
-				if ( BotBlockerPro::isActive() ) {
+				if ( BotBlockerPro::licenseUsable() ) {
 					if ( class_exists( 'BotBlockerSettingsPresets' ) ) {
 						BotBlockerSettingsPresets::loadSettingsEmergency();
 					}

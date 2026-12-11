@@ -528,7 +528,7 @@ trait BotBlockerVisitorTrait {
 	}
 
 	public function check_hosting(): void {
-		if ( class_exists( 'BotBlockerPro' ) && ! BotBlockerPro::isActive() ) {
+		if ( class_exists( 'BotBlockerPro' ) && ! BotBlockerPro::licenseUsable() ) {
 			return;
 		}
 		if (
@@ -636,7 +636,7 @@ trait BotBlockerVisitorTrait {
 		}
 
 		$strict         = defined( 'BOTBLOCKER_VISITOR_IP_STRICT' ) && BOTBLOCKER_VISITOR_IP_STRICT;
-		$cloud_active   = class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive();
+		$cloud_active   = class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable();
 		$hosting_wanted = ( $this->settings->hosting_block == 1 && $cloud_active );
 
 		if ( $strict ) {

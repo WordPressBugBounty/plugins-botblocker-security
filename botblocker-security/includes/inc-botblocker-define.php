@@ -11,10 +11,10 @@ if ( ! defined( 'BOTBLOCKER_TABLE_PREFIX' ) ) {
 }
 define( 'BOTBLOCKER_PREFIX', 'bb_' ); // The prefix for cache keys (Redis/Memcached) and secret-link values
 
-define( 'BOTBLOCKER_VERSION', '1.7.14' );
+define( 'BOTBLOCKER_VERSION', '1.7.15' );
 // The version number of the plugin
 defined( 'MCP_CONTRACT_VERSION' ) || define( 'MCP_CONTRACT_VERSION', '2' ); // Ability schema revision, not the MCP protocol version
-define( 'BOTBLOCKER_DB_VERSION', '2.14.0' ); // The database version of the plugin
+define( 'BOTBLOCKER_DB_VERSION', '2.15.0' ); // The database version of the plugin
 define( 'BOTBLOCKER_WIZARD_ON_UPDATE', false ); // Show setup wizard after plugin update
 define( 'BOTBLOCKER_MODE_STABLE', 'stable' );
 define( 'BOTBLOCKER_MODE_DEV', 'dev' );
@@ -142,7 +142,7 @@ if ( ! defined( 'BBCS_CRON_MODE_FALLBACK' ) ) {
 
 // BBCS-MULTISITE: User agent moved to BotBlockerMultisite::getCurrentUserAgent() in inc-botblocker-multisite.php
 
-define( 'BOTBLOCKER_SERVER', 'botblocker.top' ); //TODO Parent server botblocker.top
+define( 'BOTBLOCKER_SERVER', 'botblocker.top' );
 define( 'BOTBLOCKER_CLOUD_API_ENDPOINT', 'https://' . BOTBLOCKER_SERVER . '/botblocker_cloud_api' );
 if ( ! defined( 'BOTBLOCKER_ACTIVATE_ENDPOINT' ) ) {
 	define( 'BOTBLOCKER_ACTIVATE_ENDPOINT', 'https://' . BOTBLOCKER_SERVER . '/wp-json/wlm/v1/activate' );
@@ -307,3 +307,6 @@ if ( ! defined( 'BBCS_FREEMIUS_PRODUCT_ID' ) ) {
 if ( ! defined( 'BBCS_FREEMIUS_PUBLIC_KEY' ) ) {
 	define( 'BBCS_FREEMIUS_PUBLIC_KEY', 'pk_1b368ebf073d2cc1598716d0442f2' );
 }
+
+define( 'BOTBLOCKER_BAN_FALLBACK_SECONDS', 400 ); // Fallback block duration (seconds) when time_ban resolves to 0, so a ban never has a zero TTL.
+define( 'BOTBLOCKER_RATE_BUCKET_MIN_TTL', 60 ); // Minimum TTL (seconds) for the rate-limit bucket cache file (max( this, window minutes * 60 )).

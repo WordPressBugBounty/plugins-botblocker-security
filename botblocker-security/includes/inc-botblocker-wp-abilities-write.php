@@ -8,15 +8,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! function_exists( 'bbcs_wp_ability_execute_delete_ip_rules' ) ) {
 
 	function bbcs_wp_ability_request_country(): string {
-		foreach ( array( 'HTTP_CF_IPCOUNTRY', 'HTTP_X_COUNTRY_CODE', 'GEOIP_COUNTRY_CODE' ) as $key ) {
-			if ( ! empty( $_SERVER[ $key ] ) && is_scalar( $_SERVER[ $key ] ) ) {
-				$code = strtoupper( sanitize_text_field( wp_unslash( (string) $_SERVER[ $key ] ) ) );
-				if ( preg_match( '/^[A-Z]{2}$/', $code ) ) {
-					return $code;
+		if ( ! class_exists( 'BotBlockerIp' ) || ! class_exists( 'BotBlockerAsnDb' ) ) {
+			return '';
+		}
+		if ( isset( $_SERVER['HTTP_CF_IPCOUNTRY'], $_SERVER['REMOTE_ADDR'] ) && is_scalar( $_SERVER['HTTP_CF_IPCOUNTRY'] ) && is_scalar( $_SERVER['REMOTE_ADDR'] ) ) {
+			$remote = trim( sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) );
+			foreach ( BotBlockerIp::currentProxyMap() as $mask => $header ) {
+				if ( $header !== 'HTTP_CF_CONNECTING_IP' || BotBlockerIp::netMatch( (string) $mask, $remote ) !== true ) {
+					continue;
 				}
+				$cf = strtoupper( trim( sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) ) );
+				if ( preg_match( '/^[A-Z]{2}$/', $cf ) === 1 && $cf !== 'XX' && $cf !== 'T1' ) {
+					return $cf;
+				}
+				break;
 			}
 		}
-		return '';
+		$lookup = BotBlockerAsnDb::lookup( BotBlockerIp::getCurrentIp() );
+		if ( ! is_array( $lookup ) || ! isset( $lookup['country'] ) ) {
+			return '';
+		}
+		$code = strtoupper( trim( (string) $lookup['country'] ) );
+		if ( preg_match( '/^[A-Z]{2}$/', $code ) !== 1 ) {
+			return '';
+		}
+		return $code;
 	}
 
 	function bbcs_wp_ability_execute_delete_ip_rules( $input = null ) {
@@ -103,13 +119,9 @@ if ( ! function_exists( 'bbcs_wp_ability_execute_delete_ip_rules' ) ) {
 			return new WP_Error( 'ability_invalid_input', __( 'A two-letter country code is required.', 'botblocker-security' ) );
 		}
 		$action = bbcs_ability_input_enum( $input, 'action', array( 'disable', 'rule' ), 'rule' );
-		$rule   = bbcs_ability_input_string( $input, 'rule', BBCS_RULE_BLOCK );
-		if ( ! in_array( $rule, array( BBCS_RULE_ALLOW, BBCS_RULE_BLOCK ), true ) ) {
-			return new WP_Error( 'ability_invalid_input', __( 'Country rules accept allow or block only.', 'botblocker-security' ) );
-		}
 		$force  = bbcs_wp_ability_input_bool( $input, 'force', false );
 
-		if ( $action === 'rule' && $rule === BBCS_RULE_BLOCK && ! $force && bbcs_wp_ability_request_country() === $code ) {
+		if ( $action === 'rule' && ! $force && bbcs_wp_ability_request_country() === $code ) {
 			return new WP_Error( 'ability_self_block_requires_force', __( 'Blocking the request country requires force.', 'botblocker-security' ) );
 		}
 
@@ -119,26 +131,22 @@ if ( ! function_exists( 'bbcs_wp_ability_execute_delete_ip_rules' ) ) {
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- table from $wpdb.
-		$existing = $wpdb->get_row( $wpdb->prepare( "SELECT `id`, `rule`, `disable`, `comment` FROM `{$table}` WHERE `code` = %s LIMIT 1", $code ), ARRAY_A );
+		$existing = $wpdb->get_row( $wpdb->prepare( "SELECT `id`, `disable`, `comment` FROM `{$table}` WHERE `code` = %s LIMIT 1", $code ), ARRAY_A );
 		$created  = ! is_array( $existing );
-		$previous = array(
-			'rule'    => is_array( $existing ) ? (string) $existing['rule'] : '',
-			'disable' => is_array( $existing ) ? (int) $existing['disable'] : 1,
-		);
-		$previous_rule     = (string) $previous['rule'];
-		$previous_disabled = 1 === (int) $previous['disable'];
+		$previous_disabled = true;
+		if ( ! $created ) {
+			$previous_disabled = 1 === (int) $existing['disable'];
+		}
 		$previous_comment  = is_array( $existing ) ? (string) $existing['comment'] : '';
 		$comment           = bbcs_ability_input_string( $input, 'comment', $previous_comment );
 		$new_disable       = $action === 'disable' ? 1 : 0;
-		$new_rule          = $action === 'disable' && is_array( $existing ) ? (string) $existing['rule'] : $rule;
-		$changed           = $created || $previous['rule'] !== $new_rule || $previous['disable'] !== $new_disable || $previous_comment !== $comment;
+		$changed           = $created || (int) $previous_disabled !== $new_disable || $previous_comment !== $comment;
 		$dry_run           = bbcs_wp_ability_is_dry_run( $input );
 
 		if ( ! $dry_run && $changed ) {
 			$data = array(
 				'priority' => 50,
 				'code'     => $code,
-				'rule'     => $new_rule,
 				'comment'  => $comment,
 				'disable'  => $new_disable,
 			);
@@ -154,14 +162,12 @@ if ( ! function_exists( 'bbcs_wp_ability_execute_delete_ip_rules' ) ) {
 			}
 			BotBlockerFileRenderer::renderCountries();
 			BotBlockerCache::clearFileCache();
-			bbcs_wp_ability_audit( 'botblocker/set-country-rule', 'country_rule_saved', array( 'code' => $code, 'rule' => $new_rule, 'disable' => $new_disable ) );
+			bbcs_wp_ability_audit( 'botblocker/set-country-rule', 'country_rule_saved', array( 'code' => $code, 'disable' => $new_disable ) );
 		}
 
 		return array(
 			'code'              => $code,
 			'action'            => $action,
-			'rule'              => $new_rule,
-			'previous_rule'     => $previous_rule,
 			'previous_disabled' => $previous_disabled,
 			'created'           => $dry_run ? false : $created,
 			'changed'           => $changed,
@@ -329,7 +335,7 @@ if ( ! function_exists( 'bbcs_wp_ability_execute_delete_ip_rules' ) ) {
 		}
 		$map   = array(
 			'protection'   => array( 'disable', 'secure_mode', 'bbcs_honeypot_enabled', 'block_proxy_users', 'block_tor_users', 'block_vpn_users', 'block_empty_ua', 'block_fake_ref', 'skip_logged_in_users' ),
-			'captcha'      => array( 'bbcs_captcha_mode', 'bbcs_captcha_wait', 'bbcs_captcha_img_pack', 'bbcs_captcha_img_inline' ),
+			'captcha'      => array( 'bbcs_captcha_mode', 'bbcs_captcha_wait', 'bbcs_background_check_wait', 'bbcs_captcha_img_pack', 'bbcs_captcha_img_inline' ),
 			'logging'      => array( 'botblocker_log_error', 'botblocker_log_admin', 'botblocker_log_allow', 'botblocker_log_block', 'audit_log_enable', 'audit_log_retention_days' ),
 			'integrations' => array( 'bbcs_wp_abilities_enabled', 'bbcs_wp_connectors_enabled', 'redis_enable', 'memcached_enable', 'apcu_enable', 'transients_enable' ),
 		);
@@ -376,7 +382,7 @@ if ( ! function_exists( 'bbcs_wp_ability_execute_delete_ip_rules' ) ) {
 		if ( $preset === '' ) {
 			return new WP_Error( 'ability_invalid_input', __( 'A preset is required.', 'botblocker-security' ) );
 		}
-		if ( in_array( $preset, array( 'full', 'emergency' ), true ) && ! ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive() ) ) {
+		if ( in_array( $preset, array( 'full', 'emergency' ), true ) && ! ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable() ) ) {
 			return new WP_Error( 'ability_forbidden', __( 'This preset requires an active PRO license.', 'botblocker-security' ) );
 		}
 		if ( empty( $wpdb->bbcs_settings ) ) {

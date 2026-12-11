@@ -121,11 +121,10 @@ class BotBlockerDashboardWidgets {
 		echo '</small>';
 	}
 
-	// TODO ACTIVE PRO STATUS INDICATOR
 	public static function displayStatsWidget(): void {
 		$BBCSA = Botblocker_Admin::getInstance();
 		BotBlockerHealthShortcodes::collectStatisticData();
-		$has_pro = BotBlockerPro::isActive();
+		$has_pro = BotBlockerPro::licenseUsable();
 		?>
 			<div style="position: absolute; z-index: 100;">
 				<div class="bbcs-card-actions">

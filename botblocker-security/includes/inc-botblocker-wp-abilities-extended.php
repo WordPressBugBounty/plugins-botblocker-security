@@ -633,7 +633,7 @@ if ( ! function_exists( 'bbcs_get_wp_ability_extended_definitions' ) ) {
 				'name'          => 'botblocker/set-country-rule',
 				'setting_key'   => 'bbcs_ability_set_country_rule',
 				'label'         => __( 'Set a country rule', 'botblocker-security' ),
-				'description'   => __( 'Creates, updates or disables a country allow/block rule. Requires confirm "COUNTRY" and supports dry_run. Refuses to block the request country without force.', 'botblocker-security' ),
+				'description'   => __( 'Creates, updates or disables a country block. Requires confirm "COUNTRY" and supports dry_run. Refuses to block the request country without force.', 'botblocker-security' ),
 				'annotations'   => array( 'readonly' => false, 'destructive' => true, 'idempotent' => true ),
 				'risk'          => 'manage',
 				'input_schema'  => array(
@@ -641,7 +641,6 @@ if ( ! function_exists( 'bbcs_get_wp_ability_extended_definitions' ) ) {
 					'properties' => array(
 						'code'    => array( 'type' => 'string', 'description' => __( 'Two-letter country code, uppercased by the executor.', 'botblocker-security' ) ),
 						'action'  => array( 'type' => 'string', 'enum' => array( 'disable', 'rule' ), 'default' => 'rule', 'description' => __( 'rule saves the rule; disable keeps the stored rule and disables it.', 'botblocker-security' ) ),
-						'rule'    => array( 'type' => 'string', 'enum' => array( 'allow', 'block' ), 'default' => 'block', 'description' => __( 'Country/ASN rules accept allow or block only.', 'botblocker-security' ) ),
 						'comment' => array( 'type' => 'string', 'description' => __( 'Rule comment; an existing comment is preserved when the field is omitted.', 'botblocker-security' ) ),
 						'force'   => array( 'type' => 'boolean', 'default' => false, 'description' => __( 'Allow blocking the country of the current request.', 'botblocker-security' ) ),
 						'confirm' => array( 'type' => 'string', 'description' => __( 'Pass COUNTRY to save the rule.', 'botblocker-security' ) ),
@@ -655,15 +654,13 @@ if ( ! function_exists( 'bbcs_get_wp_ability_extended_definitions' ) ) {
 					'properties' => array(
 						'code'              => array( 'type' => 'string', 'description' => __( 'Country code the rule applies to.', 'botblocker-security' ) ),
 						'action'            => array( 'type' => 'string', 'enum' => array( 'disable', 'rule' ), 'description' => __( 'Action that was requested.', 'botblocker-security' ) ),
-						'rule'              => array( 'type' => 'string', 'enum' => array( 'allow', 'block' ), 'description' => __( 'Stored rule after the call; the previous rule is kept when action is disable.', 'botblocker-security' ) ),
-						'previous_rule'     => array( 'type' => 'string', 'description' => __( 'Stored rule before the call; empty when no rule existed.', 'botblocker-security' ) ),
 						'previous_disabled' => array( 'type' => 'boolean', 'description' => __( 'Whether the stored rule was disabled before the call.', 'botblocker-security' ) ),
 						'created'           => array( 'type' => 'boolean', 'description' => __( 'Whether a new rule row was created; always false on dry run.', 'botblocker-security' ) ),
 						'changed'           => array( 'type' => 'boolean', 'description' => __( 'Whether the stored rule, comment or disabled state differs from the requested one.', 'botblocker-security' ) ),
 						'applied'           => array( 'type' => 'boolean', 'description' => __( 'True only when the rule was actually written.', 'botblocker-security' ) ),
 						'dry_run'           => array( 'type' => 'boolean', 'description' => __( 'True when the call only projected the result and wrote nothing.', 'botblocker-security' ) ),
 					),
-					'required'   => array( 'code', 'action', 'rule', 'previous_rule', 'previous_disabled', 'created', 'changed', 'applied', 'dry_run' ),
+					'required'   => array( 'code', 'action', 'previous_disabled', 'created', 'changed', 'applied', 'dry_run' ),
 					'additionalProperties' => false,
 				),
 				'execute'       => 'bbcs_wp_ability_execute_set_country_rule',

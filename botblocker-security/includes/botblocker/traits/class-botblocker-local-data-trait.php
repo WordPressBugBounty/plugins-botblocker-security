@@ -217,15 +217,37 @@ trait BotBlockerLocalDataTrait {
 			$this->scheme = 'https';
 		}
 
-		if ( isset( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) {
-			$val = strtoupper( trim( wp_strip_all_tags( wp_unslash( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) ) );
-			if ( preg_match( '/^(?:[A-Z]{2}|T1)$/', $val ) === 1 ) {
-				$this->post_cloudflare_country = $val;
-			} else {
-				$this->post_cloudflare_country = '';
+		$this->post_cloudflare_country = '';
+		if ( isset( $_SERVER['HTTP_CF_IPCOUNTRY'] ) && is_scalar( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) {
+			if ( ! isset( $this->bbcs_proxy ) || ! is_array( $this->bbcs_proxy ) || empty( $this->bbcs_proxy ) ) {
+				if ( method_exists( $this, 'lazy_load_proxy' ) ) {
+					$this->lazy_load_proxy();
+				}
 			}
-		} else {
-			$this->post_cloudflare_country = '';
+			$proxies = array();
+			if ( isset( $this->bbcs_proxy ) && is_array( $this->bbcs_proxy ) ) {
+				$proxies = $this->bbcs_proxy;
+			}
+			$remote = '';
+			if ( isset( $_SERVER['REMOTE_ADDR'] ) && is_scalar( $_SERVER['REMOTE_ADDR'] ) ) {
+				$remote = trim( sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) );
+			}
+			$trusted = false;
+			foreach ( $proxies as $mask => $header ) {
+				if ( $header !== 'HTTP_CF_CONNECTING_IP' ) {
+					continue;
+				}
+				if ( BotBlockerIp::netMatch( (string) $mask, $remote ) === true ) {
+					$trusted = true;
+					break;
+				}
+			}
+			if ( $trusted ) {
+				$val = strtoupper( trim( wp_strip_all_tags( wp_unslash( (string) $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) ) );
+				if ( preg_match( '/^[A-Z]{2}$/', $val ) === 1 && $val !== 'XX' && $val !== 'T1' ) {
+					$this->post_cloudflare_country = $val;
+				}
+			}
 		}
 
 		if ( isset( $_SERVER['REQUEST_URI'] ) ) {

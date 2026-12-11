@@ -296,6 +296,7 @@ class BotBlockerSnav {
 									array( __( 'Image Delivery Mode', 'botblocker-security' ), 'bbcs_captcha_img_inline' ),
 									array( __( 'Image Captcha Pack', 'botblocker-security' ), 'bbcs_captcha_img_pack' ),
 									array( __( 'Captcha Timeout (seconds)', 'botblocker-security' ), 'bbcs_captcha_wait' ),
+									array( __( 'Background check time limit (seconds)', 'botblocker-security' ), 'bbcs_background_check_wait' ),
 								),
 							),
 						),

@@ -89,7 +89,7 @@ class BotBlockerRecommendationsShortcodes {
 			);
 		}
 
-		if ( ! BotBlockerPro::isActive() ) {
+		if ( ! BotBlockerPro::licenseUsable() ) {
 			$recommendations[] = array(
 				'icon'     => 'fa-crown',
 				'text'     => __( 'Activate BotBlocker PRO', 'botblocker-security' ),

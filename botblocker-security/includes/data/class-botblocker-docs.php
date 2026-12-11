@@ -133,6 +133,7 @@ final class BotBlockerDocs {
 		'bbcs_captcha_img_pack' => 'challenge-images',
 		'bbcs_captcha_mode' => 'captcha',
 		'bbcs_captcha_wait' => 'captcha',
+		'bbcs_background_check_wait' => 'captcha',
 		'bbcs_cookie_alert_button_label' => 'addon-cookie-alert',
 		'bbcs_cookie_alert_custom_css' => 'addon-cookie-alert',
 		'bbcs_cookie_alert_enabled' => 'addon-cookie-alert',

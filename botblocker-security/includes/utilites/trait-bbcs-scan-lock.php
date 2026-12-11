@@ -4,7 +4,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/class-botblocker-lock.php';
+
 trait BBCS_Scan_Lock_Trait {
+
+	private $scanLockToken = '';
 
 	abstract protected function scanLockPrefix(): string;
 
@@ -38,18 +42,19 @@ trait BBCS_Scan_Lock_Trait {
 	}
 
 	public function scanLockAcquire(): bool {
-		$lock_name = $this->scanLockName();
-
-		// Check whether another process already holds a fresh lock.
-		if ( get_transient( $lock_name ) !== false ) {
+		$token = BotBlockerLock::acquire( $this->scanLockName(), $this->scanLockTimeout() );
+		if ( null === $token ) {
 			return false;
 		}
-
-		$acquired = set_transient( $lock_name, time(), $this->scanLockTimeout() );
-		return (bool) $acquired;
+		$this->scanLockToken = $token;
+		return true;
 	}
 
 	public function scanLockRelease(): void {
-		delete_transient( $this->scanLockName() );
+		if ( '' === $this->scanLockToken ) {
+			return;
+		}
+		BotBlockerLock::release( $this->scanLockName(), $this->scanLockToken );
+		$this->scanLockToken = '';
 	}
 }

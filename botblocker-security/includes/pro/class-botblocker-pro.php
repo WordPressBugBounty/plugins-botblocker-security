@@ -202,7 +202,7 @@ class BotBlockerPro {
 	}
 
 	public static function isUltimate(): bool {
-		return self::isActive() && self::getTier() === self::TIER_ULTIMATE;
+		return self::licenseUsable() && self::getTier() === self::TIER_ULTIMATE;
 	}
 
 	public static function allowsFeature( string $key ): bool {

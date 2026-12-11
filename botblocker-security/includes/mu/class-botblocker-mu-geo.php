@@ -64,20 +64,59 @@ if ( ! class_exists( 'BotBlockerMuGeo' ) ) {
 		}
 
 		/**
-		 * Country from CDN/proxy headers (branch A), '' when absent/invalid.
+		 * CF-IPCountry from a trusted Cloudflare edge IP only, '' otherwise.
 		 */
-		public static function headerCountry(): string {
-			$keys = array( 'HTTP_CF_IPCOUNTRY', 'HTTP_X_IP_COUNTRY', 'HTTP_GEO_COUNTRY_CODE', 'HTTP_X_COUNTRY_CODE' );
-			foreach ( $keys as $key ) {
-				if ( isset( $_SERVER[ $key ] ) && is_string( $_SERVER[ $key ] ) ) {
-					// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-					$code = self::validCode( $_SERVER[ $key ] );
-					if ( $code !== '' ) {
-						return $code;
-					}
+		public static function headerCountry( string $cf_country = '', string $remote_addr = '', array $proxies = array() ): string {
+			if ( ! self::trustedCfProxy( $remote_addr, $proxies ) ) {
+				return '';
+			}
+			$code = self::validCode( $cf_country );
+			if ( $code === '' || $code === 'XX' || $code === 'T1' ) {
+				return '';
+			}
+			return $code;
+		}
+
+		private static function trustedCfProxy( string $remote_addr, array $proxies ): bool {
+			if ( $remote_addr === '' ) {
+				return false;
+			}
+			foreach ( $proxies as $mask => $header ) {
+				if ( $header !== 'HTTP_CF_CONNECTING_IP' ) {
+					continue;
+				}
+				if ( self::inCidr( $remote_addr, (string) $mask ) ) {
+					return true;
 				}
 			}
-			return '';
+			return false;
+		}
+
+		private static function inCidr( string $ip, string $cidr ): bool {
+			$parts = explode( '/', trim( $cidr ), 2 );
+			if ( count( $parts ) !== 2 ) {
+				return false;
+			}
+			$ip_bin  = @inet_pton( $ip );
+			$net_bin = @inet_pton( trim( $parts[0] ) );
+			if ( $ip_bin === false || $net_bin === false || strlen( $ip_bin ) !== strlen( $net_bin ) ) {
+				return false;
+			}
+			$prefix = (int) $parts[1];
+			$max    = strlen( $ip_bin ) * 8;
+			if ( $prefix < 0 || $prefix > $max ) {
+				return false;
+			}
+			$full = intdiv( $prefix, 8 );
+			$bits = $prefix % 8;
+			if ( $full > 0 && substr( $ip_bin, 0, $full ) !== substr( $net_bin, 0, $full ) ) {
+				return false;
+			}
+			if ( $bits === 0 ) {
+				return true;
+			}
+			$mask = ( 0xff << ( 8 - $bits ) ) & 0xff;
+			return ( ord( $ip_bin[ $full ] ) & $mask ) === ( ord( $net_bin[ $full ] ) & $mask );
 		}
 
 		/**
@@ -148,6 +187,9 @@ if ( ! class_exists( 'BotBlockerMuGeo' ) ) {
 			}
 			foreach ( $data['bbcs_geo'] as $entry ) {
 				if ( ! is_array( $entry ) ) {
+					continue;
+				}
+				if ( isset( $entry['expires'] ) && (int) $entry['expires'] <= time() ) {
 					continue;
 				}
 				$code = self::validCode( isset( $entry['code'] ) ? $entry['code'] : '' );

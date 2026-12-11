@@ -17,6 +17,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
 	$img = $data->get('bbcs_captcha_img_inline', '1');
 	$pkg = $data->get('bbcs_captcha_img_pack', '1');
 	$wait = (string) $data->get('bbcs_captcha_wait', '30');
+	$bg_wait = (string) $data->get('bbcs_background_check_wait', '30');
 
 	$mode_options = BotBlockerUI::captcha_mode_options();
 
@@ -99,7 +100,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
 			<?php
 			SettingsGroup::make()
 				->withTitle( __( 'BotBlocker Captcha', 'botblocker-security' ) )
-				->withItems( static function () use ( $data, $mode_options, $cm, $inline_options, $img, $pack_options, $pkg, $wait ): void {
+				->withItems( static function () use ( $data, $mode_options, $cm, $inline_options, $img, $pack_options, $pkg, $wait, $bg_wait ): void {
 					FieldPair::make()
 						->withItems( static function () use ( $mode_options, $cm, $inline_options, $img ): void {
 							CustomSelect::make()
@@ -144,6 +145,22 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
 								->render();
 						} )
 						->render();
+
+						FieldPair::make()
+							->withItems( static function () use ( $bg_wait ): void {
+								TextInput::make()
+									->withName( 'bbcs_background_check_wait' )
+									->withValue( $bg_wait )
+									->withType( 'number' )
+									->withMin( (string) BotBlockerSettings::BACKGROUND_CHECK_WAIT_MIN )
+									->withMax( (string) BotBlockerSettings::BACKGROUND_CHECK_WAIT_MAX )
+									->withLabel( __( 'Background check time limit (seconds):', 'botblocker-security' ) )
+									->withTooltip( __( 'Time allowed between loading the challenge page and its automatic background check. Raise it for slow connections.', 'botblocker-security' ) )
+									->withEditable()
+									->withDocLink( BotBlockerDocs::url( 'bbcs_background_check_wait' ) )
+									->render();
+							} )
+							->render();
 
 					?>
 					<div class="bbcs-setgroup">

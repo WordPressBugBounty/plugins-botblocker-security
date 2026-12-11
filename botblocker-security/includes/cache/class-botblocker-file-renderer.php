@@ -233,15 +233,16 @@ class BotBlockerFileRenderer {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT `code`, `rule`, `id` FROM `{$wpdb->bbcs_countries}` WHERE disable = %d ORDER BY priority ASC, code ASC",
-				0
+				"SELECT `code`, `id`, `expires` FROM `{$wpdb->bbcs_countries}` WHERE disable = %d AND expires > %d ORDER BY priority ASC, code ASC",
+				0,
+				time()
 			),
 			ARRAY_A
 		);
 
 		$countries = '';
 		foreach ( (array) $rows as $row ) {
-			$countries .= "    ['code' => '" . addslashes( $row['code'] ) . "', 'rule' => '" . addslashes( $row['rule'] ) . "', 'id' => " . (int) $row['id'] . "],\n";
+			$countries .= "    ['code' => '" . addslashes( $row['code'] ) . "', 'id' => " . (int) $row['id'] . ", 'expires' => " . (int) $row['expires'] . "],\n";
 		}
 		$countries = rtrim( $countries, ",\n" );
 

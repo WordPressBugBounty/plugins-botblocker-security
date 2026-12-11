@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * BotBlocker bootstrap: version guards, shield startup, AJAX check,
- * security headers, multisite site lifecycle, meta/preconnect hooks.
+ * security headers, multisite site lifecycle, meta hooks.
  * Migrated from botblocker-security.php (S-44).
  */
 class BotBlockerBootstrap {
@@ -24,7 +24,7 @@ class BotBlockerBootstrap {
 		}
 
 		// Check minimum requirements (WordPress)
-		if ( version_compare( $GLOBALS['wp_version'], '5.9', '<' ) ) {
+		if ( isset( $GLOBALS['wp_version'] ) && version_compare( $GLOBALS['wp_version'], '5.9', '<' ) ) {
 			add_action( 'admin_notices', array( self::class, 'minimumWpVersionNotice' ) );
 			return false;
 		}
@@ -45,7 +45,6 @@ class BotBlockerBootstrap {
 		add_action( 'wp_initialize_site', array( self::class, 'onWpInitializeSite' ), 200 );
 		add_action( 'wp_uninitialize_site', array( self::class, 'onWpUninitializeSite' ), 1 );
 
-		add_action( 'wp_head', array( self::class, 'addGoogleFontsPreconnect' ) );
 		add_filter( 'plugin_row_meta', array( self::class, 'pluginRowMeta' ), 10, 2 );
 
 		// Multisite: flag sites map for regeneration when site URLs change.
@@ -60,7 +59,7 @@ class BotBlockerBootstrap {
 			add_action(
 				'wp_update_site',
 				function ( $new_site, $old_site ) {
-					if ( $new_site->domain !== $old_site->domain || $new_site->path !== $old_site->path ) {
+					if ( ( $new_site->domain ?? '' ) !== ( $old_site->domain ?? '' ) || ( $new_site->path ?? '' ) !== ( $old_site->path ?? '' ) ) {
 						update_site_option( 'bbcs_sites_map_dirty', 1 );
 					}
 				},
@@ -266,12 +265,6 @@ class BotBlockerBootstrap {
 		}
 
 		update_site_option( 'bbcs_sites_map_dirty', 1 );
-	}
-
-	/* Add preconnect for Google Fonts and Google Charts*/
-	public static function addGoogleFontsPreconnect(): void {
-		echo '<link rel="preconnect" href="https://fonts.googleapis.com">';
-		echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
 	}
 
 	/**

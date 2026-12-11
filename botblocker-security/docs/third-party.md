@@ -108,9 +108,9 @@ This plugin can connect to the following external services. Some are used only w
 **Google Fonts**
 
 * Service: [https://fonts.google.com/](https://fonts.google.com/)
-* Purpose: font loading for admin setup screens and a front-end preconnect.
+* Purpose: font loading for admin setup screens.
 * Sends: standard browser and connection data.
-* When: when the setup screen loads, or when the preconnect is sent.
+* When: when the setup screen loads.
 * Terms: [https://developers.google.com/fonts/terms](https://developers.google.com/fonts/terms)
 * Privacy: [https://policies.google.com/privacy](https://policies.google.com/privacy)
 

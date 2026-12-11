@@ -676,7 +676,7 @@ trait BotBlockerPostTrait {
 		}
 
 		if ( $this->settings->time_ban == 0 ) {
-			$this->settings->time_ban = 400;
+			$this->settings->time_ban = BOTBLOCKER_BAN_FALLBACK_SECONDS;
 		}
 
 		if ( $this->ip_version == 4 ) {

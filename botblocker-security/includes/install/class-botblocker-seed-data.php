@@ -1063,13 +1063,6 @@ class BotBlockerSeedData {
 				'comment'  => 'WordPress POST',
 				'disable'  => 1,
 			),
-			array(
-				'priority' => 1,
-				'search'   => '/?wc-ajax=',
-				'rule'     => 'allow',
-				'comment'  => 'Woocommerce AJAX',
-				'disable'  => 1,
-			),
 		);
 
 		foreach ( $default_paths as $path ) {

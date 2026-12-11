@@ -16,7 +16,7 @@ return static function ( Botblocker_SetupWizard_ViewModel $d ): void { ?>
 			<div class="bbcs-wizsummary-grid">
 				<div class="bbcs-wizsum-item">
 					<div class="bbcs-wizsum-label"><?php esc_html_e( 'Protection level', 'botblocker-security' ); ?></div>
-					<div class="bbcs-wizsum-val bbcs-tx-blue" id="bbcs-wiz-final-preset"><?php esc_html_e( 'Strong', 'botblocker-security' ); ?></div>
+					<div class="bbcs-wizsum-val bbcs-tx-blue" id="bbcs-wiz-final-preset"><?php esc_html_e( 'Balanced', 'botblocker-security' ); ?></div>
 				</div>
 				<div class="bbcs-wizsum-item">
 					<div class="bbcs-wizsum-label"><?php esc_html_e( 'Primary verification', 'botblocker-security' ); ?></div>

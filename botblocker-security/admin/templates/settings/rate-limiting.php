@@ -38,7 +38,7 @@ return static function (Botblocker_SettingsViewModel $data, bool $isActive): voi
                 ->withDescription( __( 'Rate limiting protects against brute force, DDoS, and distributed proxy attacks by dynamically adjusting thresholds based on subnet pressure.', 'botblocker-security' ) )
                 ->render();
 
-            $bbcs_has_pro = class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive();
+            $bbcs_has_pro = class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable();
             if ( ! $bbcs_has_pro ) : ?>
                 <div class="bbcs-infocol-note bbcs-infocol-note--warn">
                     <strong><?php esc_html_e( 'PRO Feature:', 'botblocker-security' ); ?></strong>

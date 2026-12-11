@@ -64,9 +64,9 @@ class BotBlockerCounters {
 			return;
 		}
 
-		$ph  = self::$pendingAllowed;
-		$pb  = self::$pendingBlocked;
-		$pse = self::$pendingSearchEngine;
+		$ph  = (int) self::$pendingAllowed;
+		$pb  = (int) self::$pendingBlocked;
+		$pse = (int) self::$pendingSearchEngine;
 
 		self::$pendingAllowed      = 0;
 		self::$pendingBlocked      = 0;

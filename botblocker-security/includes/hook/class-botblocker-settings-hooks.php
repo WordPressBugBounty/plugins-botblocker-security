@@ -446,6 +446,8 @@ class BotBlockerSettingsHooks {
 						$prepared_value = (string) max( 1.0, (float) $prepared_value );
 					} elseif ( $key === 'bbcs_rate_floor_percent' ) {
 						$prepared_value = (string) min( 1.0, max( 0.01, (float) $prepared_value / 100 ) );
+					} elseif ( $key === 'bbcs_background_check_wait' ) {
+						$prepared_value = (string) BotBlockerSettings::clampBackgroundCheckWait( $prepared_value );
 					}
 				}
 				// REVIEWER NOTE: Custom BotBlocker-Security table. Query is prepared, cached and sanitized. No direct unsanitized SQL is executed.

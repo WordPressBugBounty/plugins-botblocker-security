@@ -5,6 +5,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly
 }
 
+require_once dirname( __DIR__ ) . '/class-botblocker-cidr.php';
+
 trait BotBlockerMuIP {
 
 	private function read_ip_rules(): array {
@@ -49,7 +51,7 @@ trait BotBlockerMuIP {
 			if ( $ip === $rule ) {
 				$is_match = true;
 			} elseif ( strpos( $rule, '/' ) !== false ) {
-				$is_match = $this->is_ip_in_cidr( $ip, $rule );
+				$is_match = BotBlockerCidr::matches( $rule, $ip );
 			} elseif ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) &&
 					filter_var( $rule, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
 
@@ -67,43 +69,6 @@ trait BotBlockerMuIP {
 					return true;
 				}
 			}
-		}
-
-		return false;
-	}
-
-	private function is_ip_in_cidr( string $ip, string $cidr ): bool {
-		$net_ex     = explode( '/', $cidr );
-		$subnet     = trim( $net_ex[0] );
-		$prefix_len = intval( $net_ex[1] );
-
-		if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) && filter_var( $subnet, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
-			$range_start = ip2long( $subnet );
-			$range_end   = $range_start + pow( 2, 32 - $prefix_len ) - 1;
-			$ip_long     = ip2long( $ip );
-			return ( $ip_long >= $range_start && $ip_long <= $range_end );
-		}
-
-		if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) && filter_var( $subnet, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
-			$ip_bin                            = inet_pton( $ip );
-			list($first_addr_str, $prefix_len) = $net_ex;
-			$first_addr_bin                    = inet_pton( $first_addr_str );
-			$first_addr_hex                    = unpack( 'H*', $first_addr_bin );
-			$first_addr_hex                    = reset( $first_addr_hex );
-			$flex_bits                         = 128 - (int) $prefix_len;
-			$last_addr_hex                     = $first_addr_hex;
-			$n_pos                             = 31;
-			while ( $flex_bits > 0 ) {
-				$orig          = substr( $last_addr_hex, $n_pos, 1 );
-				$orig_val      = hexdec( $orig );
-				$new_val       = $orig_val | ( pow( 2, min( 4, $flex_bits ) ) - 1 );
-				$new           = dechex( $new_val );
-				$last_addr_hex = substr_replace( $last_addr_hex, $new, $n_pos, 1 );
-				$flex_bits    -= 4;
-				$n_pos        -= 1;
-			}
-			$last_addr_bin = pack( 'H*', $last_addr_hex );
-			return ( $ip_bin >= $first_addr_bin && $ip_bin <= $last_addr_bin );
 		}
 
 		return false;

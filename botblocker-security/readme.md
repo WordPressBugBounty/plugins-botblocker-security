@@ -4,7 +4,7 @@ Tags: security, firewall, anti-spam, vulnerabilities, brute force
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.14
+Stable tag: 1.7.15
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -394,6 +394,23 @@ Site owners remain responsible for their own notices, legal basis, retention, an
 19. System Status checklist with the protection score and active layers
 
 == Changelog ==
+
+= 1.7.15 =
+Ignore country headers that do not come from your Cloudflare addresses
+Stop writing the plugin version into the protected uploads folder on new installs, where nginx servers can show it to anyone
+Add a store mode to Page Cache that excludes shop pages, caps the cache lifespan and checks readiness on e-commerce sites
+Add an optional end date for a country block
+Add a Background check time limit setting for the challenge page, now 30 seconds by default instead of a fixed 20, so visitors on slow connections are no longer cut off
+Run missed scheduled tasks on sites without working WP-Cron in a background request instead of slowing down the request that found them
+Warn on the Path rules tab that a short token can also match longer request paths
+Stop sending Google Fonts preconnect hints on public pages
+Fix installed add-on icons, scripts, styles and images being rejected with 403 by the protected uploads rules
+Match IP range rules and trusted proxy ranges typed with a host address, such as 198.51.100.77/24, over the whole network in Early Init, and ignore ranges with an invalid prefix
+Match IP range rules typed with a host address, such as 198.51.100.77/24, over the whole network in the early MU block, the same way as the main shield
+Show an expired license as Expired instead of Active PRO right after Refresh, and treat it as inactive on PRO-only screens and presets
+Report block and challenge responses as not receiving the add-on header set in the effective security headers ability
+Make the setup wizard preselect Balanced protection instead of Strong
+Show the protection level you picked in the setup wizard summary, with the same names as the level cards
 
 = 1.7.14 =
 Keep the admin address hidden from anonymous visitors even when the request carries an admin-hash parameter; only a pending admin e-mail change keeps its confirmation link working

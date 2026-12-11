@@ -10,13 +10,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * This class is responsible for all the operations against bots.
  * It handles detections, logging, and blocking of suspicious bot activities.
  *
- * @version    1.7.14
+ * @version    1.7.15
  * @author     BotBlocker Team
  * @package    Botblocker
  * @subpackage Botblocker/includes
  */
 
 require_once BOTBLOCKER_DIR . 'includes/class-botblocker-direction.php';
+require_once BOTBLOCKER_DIR . 'includes/class-botblocker-no-cache.php';
 require_once BOTBLOCKER_DIR . 'includes/botblocker/class-botblocker-base.php';
 require_once BOTBLOCKER_DIR . 'includes/botblocker/class-botblocker-settings.php';
 require_once BOTBLOCKER_DIR . 'includes/class-botblocker-enumeration-guard.php';

@@ -211,11 +211,10 @@ function bbcs_migration_2_10_0_ensure_countries_table(): bool {
 			array(
 				'priority' => 50,
 				'code'     => $code,
-				'rule'     => 'block',
 				'comment'  => '',
 				'disable'  => 0,
 			),
-			array( '%d', '%s', '%s', '%s', '%d' )
+			array( '%d', '%s', '%s', '%d' )
 		);
 	}
 	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

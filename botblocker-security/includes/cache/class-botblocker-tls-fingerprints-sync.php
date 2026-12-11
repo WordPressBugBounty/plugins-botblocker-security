@@ -11,6 +11,7 @@ class BotBlockerTlsFingerprintsSync {
 	const LOCK_TTL      = 30 * MINUTE_IN_SECONDS;
 	const STATUS_OPTION = 'bbcs_tls_fingerprints_sync_status';
 	const SELF_HEAL_KEY = 'bbcs_tls_fingerprints_sync_self_heal_throttle';
+	const CATEGORIES    = array( 'browser', 'mobile', 'bot_legitimate', 'automation', 'headless', 'malicious', 'unknown' );
 
 	public static function getStatus(): array {
 		$defaults = array(
@@ -200,13 +201,18 @@ class BotBlockerTlsFingerprintsSync {
 					continue;
 				}
 
+				$category = isset( $fp['category'] ) ? sanitize_text_field( $fp['category'] ) : 'unknown';
+				if ( ! in_array( $category, self::CATEGORIES, true ) ) {
+					$category = 'unknown';
+				}
+
 				$result = $wpdb->query(
 					$wpdb->prepare(
 						"INSERT INTO `{$wpdb->bbcs_tls_fingerprints}`
 						 (fingerprint, category, ua_family, description, disabled)
 						 VALUES (%s, %s, %s, %s, %d)",
 						$fingerprint,
-						isset( $fp['category'] ) ? sanitize_text_field( $fp['category'] ) : 'unknown',
+						$category,
 						isset( $fp['ua_family'] ) ? sanitize_text_field( $fp['ua_family'] ) : '',
 						isset( $fp['description'] ) ? sanitize_text_field( $fp['description'] ) : '',
 						( isset( $locally_disabled[ $fingerprint ] ) ? 1 : ( isset( $fp['disabled'] ) ? absint( $fp['disabled'] ) : 0 ) )

@@ -76,7 +76,7 @@ final class Botblocker_SidebarViewModel {
 		$this->setup_url        = $bbcsa->pages_setup;
 		$this->integrations_url = $bbcsa->pages_integrations;
 		$this->tools_url        = $bbcsa->pages_tools;
-		$this->cloud_api_active = BotBlockerPro::isActive();
+		$this->cloud_api_active = BotBlockerPro::licenseUsable();
 		$this->notifications    = new Botblocker_NotificationsViewModel( BotBlockerAlerts::dashboardList() );
 
 		$early_addon = class_exists( 'BotBlockerGateway' ) && ! empty( BotBlockerGateway::isEnabled( 'early_init' ) );

@@ -120,8 +120,8 @@ final class Botblocker_IntegrationsViewModel {
 
 		$this->settings = is_object( $BBCS->settings ) ? get_object_vars( $BBCS->settings ) : array();
 
-		$this->has_pro        = BotBlockerPro::isActive();
-		$this->has_cloud_api  = BotBlockerPro::isActive();
+		$this->has_pro        = BotBlockerPro::licenseUsable();
+		$this->has_cloud_api  = BotBlockerPro::licenseUsable();
 
 		if ( isset( $BBCS->settings ) ) {
 			$this->has_recaptcha_v2 = ! empty( $BBCS->settings->recaptcha_key2 ) && ! empty( $BBCS->settings->recaptcha_secret2 );

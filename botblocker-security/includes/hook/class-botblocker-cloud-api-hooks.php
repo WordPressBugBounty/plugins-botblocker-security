@@ -330,7 +330,11 @@ class BotBlockerCloudApiHooks {
 		require_once BOTBLOCKER_DIR . 'includes/viewmodels/class-pro-status-viewmodel.php';
 		$hits = BotBlockerPro::getRemainingHits();
 		$days = BotBlockerPro::getRemainingDays();
-		$data = array( 'alert_level' => Botblocker_ProStatusViewModel::calcAlertLevel( true, $hits, $days ) );
+		$data = array(
+			'alert_level' => Botblocker_ProStatusViewModel::calcAlertLevel( true, $hits, $days ),
+			'active'      => BotBlockerPro::isActive(),
+			'expired'     => BotBlockerPro::isExpired(),
+		);
 		if ( $hits !== false ) {
 			$data['remaining_hits']      = (int) $hits;
 			$data['remaining_hits_text'] = html_entity_decode( number_format_i18n( (int) $hits ), ENT_QUOTES, 'UTF-8' );

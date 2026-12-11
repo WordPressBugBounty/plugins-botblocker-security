@@ -52,7 +52,16 @@
                     { data: "priority", width: "80px" },
                     { data: "code", width: "80px" },
                     { data: "name", width: "150px" },
-                    { data: "rule", width: "80px" },
+                    {
+                        data: "expires",
+                        width: "140px",
+                        render: function (data, type, row) {
+                            if (data >= 9999999999) {
+                                return geoText('never', 'Never');
+                            }
+                            return row.expires_local || '';
+                        }
+                    },
                     { data: "comment", width: "150px" },
                     {
                         data: null,
@@ -88,7 +97,7 @@
                         topStart: {
                             search: {
                                 text: '',
-                                placeholder: geoText('search_placeholder', 'Search by code, rule, comment…')
+                                placeholder: geoText('search_placeholder', 'Search by code, comment…')
                             }
                         },
                         topEnd: {
@@ -224,6 +233,7 @@
                     data: {
                         action: "bbcs_create_country",
                         code: code,
+                        expires: String($("#geoCountryExpires").val() || ''),
                         nonce: botblockerData.nonce,
                     },
                     success: function (response) {

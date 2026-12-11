@@ -62,6 +62,35 @@
         }
     }
 
+    function applyStatus(data) {
+        if (typeof data.expired === "undefined") {
+            return;
+        }
+        var state = "inactive";
+        if (data.expired) {
+            state = "expired";
+        } else if (data.active) {
+            state = "active";
+        }
+        $("[data-bbcs-pro-status-pill], [data-bbcs-pro-status-label]").each(function () {
+            var $el = $(this);
+            $.each(["active", "inactive", "expired"], function (i, name) {
+                var oldClass = $el.attr("data-bbcs-class-" + name);
+                if (oldClass) {
+                    $el.removeClass(oldClass);
+                }
+            });
+            var stateClass = $el.attr("data-bbcs-class-" + state);
+            if (stateClass) {
+                $el.addClass(stateClass);
+            }
+            var stateText = $el.attr("data-bbcs-text-" + state);
+            if (typeof stateText !== "undefined") {
+                $el.text(stateText);
+            }
+        });
+    }
+
     function refresh() {
         if (pending) {
             return pending;
@@ -77,6 +106,7 @@
         })
             .done(function (response) {
                 if (response && response.data) {
+                    applyStatus(response.data);
                     fill(response.data);
                 }
             })

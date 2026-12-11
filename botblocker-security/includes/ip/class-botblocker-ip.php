@@ -5,6 +5,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/class-botblocker-cidr.php';
+
 class BotBlockerIp {
 
 	public static function rateLimit( string $action, int $limit = 10, int $window = HOUR_IN_SECONDS ): bool {
@@ -245,38 +247,7 @@ class BotBlockerIp {
 	}
 
 	public static function netMatch( string $network, string $ip ): bool {
-		$parts = explode( '/', trim( (string) $network ), 2 );
-		if ( count( $parts ) !== 2 ) {
-			return false;
-		}
-
-		$subnet     = trim( $parts[0] );
-		$prefix     = (int) $parts[1];
-		$ip_bin     = @inet_pton( trim( (string) $ip ) );
-		$subnet_bin = @inet_pton( $subnet );
-
-		if ( $ip_bin === false || $subnet_bin === false || strlen( $ip_bin ) !== strlen( $subnet_bin ) ) {
-			return false;
-		}
-
-		$max_prefix = strlen( $ip_bin ) * 8;
-		if ( $prefix < 0 || $prefix > $max_prefix ) {
-			return false;
-		}
-
-		$full_bytes     = intdiv( $prefix, 8 );
-		$remaining_bits = $prefix % 8;
-
-		if ( $full_bytes > 0 && substr( $ip_bin, 0, $full_bytes ) !== substr( $subnet_bin, 0, $full_bytes ) ) {
-			return false;
-		}
-
-		if ( $remaining_bits === 0 ) {
-			return true;
-		}
-
-		$mask = ( 0xff << ( 8 - $remaining_bits ) ) & 0xff;
-		return ( ord( $ip_bin[ $full_bytes ] ) & $mask ) === ( ord( $subnet_bin[ $full_bytes ] ) & $mask );
+		return BotBlockerCidr::matches( $network, $ip );
 	}
 
 	public static function detectType( string $input ): string {

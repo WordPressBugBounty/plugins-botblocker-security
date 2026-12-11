@@ -6,6 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/includes/class-botblocker-direction.php';
+require_once __DIR__ . '/includes/class-botblocker-no-cache.php';
 require_once __DIR__ . '/includes/mu/mu-botblocker-ip.php';
 require_once __DIR__ . '/includes/mu/mu-botblocker-header.php';
 require_once __DIR__ . '/includes/mu/mu-botblocker-db.php';
@@ -80,10 +81,25 @@ class BotBlockerMuPhase {
 
 		$is_allowed = BotBlockerMuGeo::isAllowed( $rules, $this->ip );
 		$is_v6      = $this->ip_version === '6';
-		$header     = BotBlockerMuGeo::headerCountry();
+		$header     = '';
+		if ( isset( $_SERVER['HTTP_CF_IPCOUNTRY'] ) && is_string( $_SERVER['HTTP_CF_IPCOUNTRY'] ) ) {
+			$cf_country  = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_IPCOUNTRY'] ) );
+			$remote_addr = '';
+			if ( isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ) {
+				$remote_addr = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
+			}
+			$proxies = array();
+			if ( class_exists( 'BotBlockerDataFile' ) ) {
+				$proxy_data = BotBlockerDataFile::safeLoad( $this->dirs['data'] . 'proxy.php' );
+				if ( is_array( $proxy_data ) && isset( $proxy_data['bbcs_proxy'] ) && is_array( $proxy_data['bbcs_proxy'] ) ) {
+					$proxies = $proxy_data['bbcs_proxy'];
+				}
+			}
+			$header = BotBlockerMuGeo::headerCountry( $cf_country, $remote_addr, $proxies );
+		}
 
 		$mmdb = null;
-		if ( ! $is_allowed && ( $header === '' || ! isset( $blocked[ $header ] ) ) ) {
+		if ( ! $is_allowed && $header === '' ) {
 			$ctx = array(
 				'script_dir'     => __DIR__ . '/includes/mu/',
 				'plugin_slug'    => 'botblocker-security',
@@ -104,62 +120,16 @@ class BotBlockerMuPhase {
 		}
 	}
 
-	private function define_no_cache_constants(): void {
-		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
-		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true );
-		}
-		if ( ! defined( 'DONOTCACHEOBJECT' ) ) {
-			define( 'DONOTCACHEOBJECT', true );
-		}
-		if ( ! defined( 'DONOTCACHEDB' ) ) {
-			define( 'DONOTCACHEDB', true );
-		}
-		// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
-
-		$this->register_wpfc_no_cache_filter();
-		$this->register_wp_rocket_no_cache_filter();
-	}
-
-	private function register_wpfc_no_cache_filter(): void {
-		if ( defined( 'BBCS_WPFC_COMPAT' ) ) {
-			return;
-		}
-		define( 'BBCS_WPFC_COMPAT', true );
-
-		add_filter(
-			'wpfc_buffer_callback_filter',
-			static function ( $buffer, $type = '' ) {
-				// Returning '' is only safe for the "html"/"cache" page paths;
-				// for asset types (css, js, ...) WPFC writes it to disk as-is.
-				if ( 'html' !== $type && 'cache' !== $type ) {
-					return $buffer;
-				}
-				if ( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE ) {
-					return '';
-				}
-				return $buffer;
-			},
-			1,
-			2
-		);
-	}
-
-	private function register_wp_rocket_no_cache_filter(): void {
-		if ( defined( 'BBCS_WPROCKET_COMPAT' ) ) {
-			return;
-		}
-		define( 'BBCS_WPROCKET_COMPAT', true );
-
-		add_filter( 'do_rocket_generate_caching_files', '__return_false', PHP_INT_MAX );
-	}
-
-	private function show_denied_page(): void {
-		$this->define_no_cache_constants();
+	protected function show_denied_page(): void {
+		BotBlockerNoCache::apply();
 		$this->send_no_cache_headers();
 		$this->set_iframe_headers();
 		$this->set_denied_headers();
 		$this->set_denied_page();
+		$this->terminate();
+	}
+
+	protected function terminate(): void {
 		die();
 	}
 

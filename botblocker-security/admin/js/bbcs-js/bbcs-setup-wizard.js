@@ -6,7 +6,7 @@
 	var state = {
 		currentStep: 0,
 		totalSteps: 8,
-		selectedPreset: 'strong',
+		selectedPreset: 'light',
 		selectedCaptchaMode: 8,
 		selectedInitMode: 'regular',
 		selectedCache: 'none'
@@ -15,11 +15,7 @@
 	var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
 	var $$ = function (sel, ctx) { return (ctx || document).querySelectorAll(sel); };
 
-	var presetNames = {
-		light: 'Light',
-		strong: 'Strong',
-		full: 'Full'
-	};
+	var presetNames = (bbcsSetWizVars.i18n && bbcsSetWizVars.i18n.preset_names) || {};
 	var captchaNames = {
 		1: 'Color Buttons',
 		2: 'BotBlocker Image Captcha',
@@ -61,7 +57,7 @@
 			var saved = JSON.parse(raw);
 			state.currentStep = typeof saved.currentStep === 'number' ? saved.currentStep : 0;
 			if (state.currentStep < 0 || state.currentStep >= state.totalSteps) state.currentStep = 0;
-			state.selectedPreset = saved.selectedPreset || 'strong';
+			state.selectedPreset = saved.selectedPreset || 'light';
 			state.selectedCaptchaMode = typeof saved.selectedCaptchaMode === 'number' ? saved.selectedCaptchaMode : 8;
 			state.selectedInitMode = saved.selectedInitMode || 'regular';
 			state.selectedCache = saved.selectedCache || 'none';
@@ -119,14 +115,13 @@
 			nonce: bbcsSetWizVars.nonce,
 			preset: state.selectedPreset
 		}).then(function (r) {
-			btn.disabled = false;
-			btn.innerHTML = orig;
 			if (r.success) {
-				state.selectedPreset = state.selectedPreset;
 				state.currentStep = 2;
 				saveProgress();
 				window.location.reload();
 			} else {
+				btn.disabled = false;
+				btn.innerHTML = orig;
 				bbcsToast('error', (bbcsSetWizVars.i18n && bbcsSetWizVars.i18n.error_prefix || 'Error: ') + (r.data || 'Unknown error'));
 			}
 		}).catch(function () {
@@ -741,7 +736,7 @@
 			if (r.success) {
 				clearProgress();
 				var presetEl = $('#bbcs-wiz-final-preset');
-				if (presetEl) presetEl.textContent = presetNames[state.selectedPreset] || 'Strong';
+				if (presetEl) presetEl.textContent = presetNames[state.selectedPreset] || presetNames.light || 'Balanced';
 				var captchaEl = $('#bbcs-wiz-final-captcha');
 				if (captchaEl) captchaEl.textContent = captchaNames[state.selectedCaptchaMode] || 'Silent Auto-Verify (No Captcha)';
 				var initEl = $('#bbcs-wiz-final-init');
@@ -796,12 +791,12 @@
 	function skipToDefaults() {
 		var btn = $('#bbcs-wiz-skip');
 		if (btn) { btn.disabled = true; btn.innerHTML = '<svg class="bbcs-ico bbcs-ico--sm bbcs-ico--spinner"><use href="#bbcs-i-refresh"></use></svg> ' + (bbcsSetWizVars.i18n.saving || 'Saving...'); }
-		state.selectedPreset = 'strong';
+		state.selectedPreset = 'light';
 		saveProgress();
 		ajax({
 			action: 'bbcs_wizard_save_preset',
 			nonce: bbcsSetWizVars.nonce,
-			preset: 'strong'
+			preset: 'light'
 		}).then(function () {
 			window.location.href = bbcsSetWizVars.dashboard_url;
 		}).catch(function () {

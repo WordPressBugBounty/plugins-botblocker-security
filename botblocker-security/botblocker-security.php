@@ -14,13 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @link              https://globus.studio
  * @package           botblocker-security
- * @version           1.7.14
+ * @version           1.7.15
  *
  * @wordpress-plugin
  * Plugin Name:       BotBlocker Security - Complete security platform
  * Plugin URI:        https://botblocker.top/
  * Description:       Complete security (proactive defense) for everyday: WAF, 2FA, stop bots, viruses, spam, fake crawlers, brute-force, malware. 200+ tools
- * Version:           1.7.14
+ * Version:           1.7.15
  * Author:            Yevhen Leonidov
  * Author URI:        https://leonidov.dev/
  * License:           GPL-2.0+

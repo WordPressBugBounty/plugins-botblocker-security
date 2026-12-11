@@ -8,6 +8,7 @@ require_once BOTBLOCKER_DIR . 'includes/class-botblocker-compatibility.php';
 require_once BOTBLOCKER_DIR . 'includes/data/class-botblocker-geo.php';
 require_once BOTBLOCKER_DIR . 'includes/class-botblocker-multisite.php';
 
+require_once BOTBLOCKER_DIR . 'includes/ajax/class-botblocker-ajax-addon-assets.php';
 require_once BOTBLOCKER_DIR . 'includes/class-botblocker-uploads.php';
 require_once BOTBLOCKER_DIR . 'includes/database/inc-botblocker-tables.php';
 require_once BOTBLOCKER_DIR . 'includes/inc-botblocker-env.php';

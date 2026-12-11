@@ -7,6 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once BOTBLOCKER_DIR . 'includes/class-botblocker-asn-value.php';
 require_once BOTBLOCKER_DIR . 'includes/install/class-botblocker-install.php';
 require_once BOTBLOCKER_DIR . 'includes/install/class-botblocker-install-ip.php';
+require_once BOTBLOCKER_DIR . 'includes/utilites/class-botblocker-lock.php';
 require_once BOTBLOCKER_DIR . 'includes/install/class-botblocker-migration.php';
 require_once BOTBLOCKER_DIR . 'includes/data/class-botblocker-data-file.php';
 require_once BOTBLOCKER_DIR . 'includes/cache/class-botblocker-compiled-file.php';

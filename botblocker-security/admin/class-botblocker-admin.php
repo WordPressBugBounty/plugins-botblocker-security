@@ -258,7 +258,7 @@ class Botblocker_Admin {
 				'ajaxurl' => admin_url( 'admin-ajax.php' ),
 				'adminUrl' => is_network_admin() ? network_admin_url( '' ) : admin_url( '' ),
 				'nonce'   => wp_create_nonce( 'botblocker_nonce' ),
-				'proActive' => ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive() ),
+				'proActive' => ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable() ),
 			)
 		);
 		wp_enqueue_script( BOTBLOCKER_SHORT_NAME . '-pro-remaining-js', plugin_dir_url( __FILE__ ) . 'js/bbcs-js/bbcs-pro-remaining.js', array( 'jquery', BOTBLOCKER_SHORT_NAME . '-multipage-js' ), BOTBLOCKER_VERSION, true );

@@ -44,7 +44,7 @@ class BotBlockerAjaxProfile {
 				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
 				error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' applying full profile' );
 			}
-			if ( ! ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive() ) ) {
+			if ( ! ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable() ) ) {
 				if ( defined( 'BBCS_DEBUG' ) && BBCS_DEBUG ) {
 					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- guarded by BBCS_DEBUG
 					error_log( '[BBCS DEBUG] [AJAX] ' . $bbcs_action . ' BotBlockerPro not active' );
@@ -60,7 +60,7 @@ class BotBlockerAjaxProfile {
 			}
 			BotBlockerSettingsPresets::loadSettingsFull();
 		} elseif ( $mode === 'emergency' ) {
-			if ( ! ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::isActive() ) ) {
+			if ( ! ( class_exists( 'BotBlockerPro' ) && BotBlockerPro::licenseUsable() ) ) {
 				wp_send_json_error( array( 'message' => __( 'Emergency profile requires Cloud API connection to be active.', 'botblocker-security' ) ) );
 			}
 			if ( ! class_exists( 'BotBlockerSettingsPresets' ) ) {
